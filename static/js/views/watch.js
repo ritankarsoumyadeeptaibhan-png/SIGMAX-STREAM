@@ -342,15 +342,51 @@ export async function renderWatchView(container, videoId, queryParams = {}) {
     }
   });
 
-  // Share
-  container.querySelector('#btn-share').addEventListener('click', async () => {
-    const shareUrl = `${window.location.origin}/#/watch/${video.id}`;
-    try {
-      await navigator.clipboard.writeText(shareUrl);
-      showToast('Video link copied to clipboard!', 'success');
-    } catch {
-      showToast(shareUrl, 'info');
-    }
+  // Share Modal with Optional Timestamp
+  container.querySelector('#btn-share').addEventListener('click', () => {
+    const curSec = Math.floor(activePlayerHandle?.getCurrentTime?.() || 0);
+    const curStamp = formatDuration(curSec);
+    const baseUrl = `${window.location.origin}/#/watch/${video.id}`;
+    const timedUrl = `${baseUrl}?t=${curSec}`;
+
+    openModal(
+      `
+      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:14px;">
+        <h3 style="margin:0; font-family:var(--font-display);">Share Video</h3>
+        <button class="icon-btn" data-close-modal>${icon('x', 18)}</button>
+      </div>
+      <div class="field">
+        <label>Shareable Link</label>
+        <div style="display:flex; gap:8px;">
+          <input class="input mono" id="share-url-input" readonly value="${esc(baseUrl)}" style="font-size:12.5px;" />
+          <button class="btn btn-primary" id="share-copy-btn">${icon('copy', 15)} Copy</button>
+        </div>
+      </div>
+      <label style="display:flex; align-items:center; gap:9px; font-size:13.5px; cursor:pointer; margin-top:8px;">
+        <input type="checkbox" id="share-ts-check" style="accent-color:var(--accent-cyan); width:16px; height:16px;" />
+        <span>Start video at <strong class="mono" style="color:var(--accent-cyan);">${curStamp}</strong></span>
+      </label>
+      `,
+      {
+        onMount: (panel, close) => {
+          const inp = panel.querySelector('#share-url-input');
+          const chk = panel.querySelector('#share-ts-check');
+          chk.addEventListener('change', () => {
+            inp.value = chk.checked ? timedUrl : baseUrl;
+          });
+          panel.querySelector('#share-copy-btn').addEventListener('click', async () => {
+            try {
+              await navigator.clipboard.writeText(inp.value);
+              showToast('Share link copied to clipboard!', 'success');
+              close();
+            } catch {
+              inp.select();
+              showToast('Select and copy the URL', 'info');
+            }
+          });
+        },
+      }
+    );
   });
 
   // Save to Playlist Modal

@@ -6,35 +6,15 @@ import { burstParticles, closeModal, esc, openModal, showToast } from '../ui.js'
 export function openAuthModal(defaultTab = 'login') {
   openModal(
     `
-    <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:16px;">
+    <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:18px;">
       <div style="display:flex; align-items:center; gap:10px;">
-        <div class="brand-logo" style="width:32px; height:32px; font-size:16px;">Σ</div>
+        <div class="brand-logo" style="width:34px; height:34px; font-size:16px;">Σ</div>
         <div>
           <h2 style="margin:0; font-size:18px; font-family:var(--font-display);">SIGRCMAX Account Access</h2>
-          <div class="muted" style="font-size:12px;">Sign in, create an account, or switch showcase personas</div>
+          <div class="muted" style="font-size:12px;">Sign in or register • Created by Ritankar Chakraborty</div>
         </div>
       </div>
       <button class="icon-btn" data-close-modal aria-label="Close">${icon('x', 18)}</button>
-    </div>
-
-    <div class="glass-card" style="padding:14px; margin-bottom:18px; border-color:rgba(6,182,212,0.3);">
-      <div style="font-size:12px; font-weight:700; color:var(--accent-cyan); text-transform:uppercase; letter-spacing:0.08em; margin-bottom:10px;">
-        1-Click Showcase Persona Switcher
-      </div>
-      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:8px;">
-        <button class="btn btn-sm" style="justify-content:flex-start;" data-demo-user="user_head">
-          ${icon('crown', 15)} <span><strong>SIGRCMAX Founder</strong> <span class="muted">• Head of App</span></span>
-        </button>
-        <button class="btn btn-sm" style="justify-content:flex-start;" data-demo-user="user_nova">
-          ${icon('shield', 15)} <span><strong>Nova Vance</strong> <span class="muted">• Moderator</span></span>
-        </button>
-        <button class="btn btn-sm" style="justify-content:flex-start;" data-demo-user="user_kael">
-          ${icon('film', 15)} <span><strong>Kael Orion</strong> <span class="muted">• Creator</span></span>
-        </button>
-        <button class="btn btn-sm" style="justify-content:flex-start;" data-demo-user="user_elena">
-          ${icon('zap', 15)} <span><strong>Elena Flux</strong> <span class="muted">• Creator</span></span>
-        </button>
-      </div>
     </div>
 
     <div class="tabs-row" style="margin-bottom:16px;">
@@ -45,33 +25,44 @@ export function openAuthModal(defaultTab = 'login') {
     <form id="auth-login-form" style="display:${defaultTab === 'login' ? 'block' : 'none'};">
       <div class="field">
         <label>Username or Email</label>
-        <input class="input" name="identifier" placeholder="@sigrcmax_head or founder@sigrcmax.os" required />
+        <input class="input" name="identifier" placeholder="username or email" required />
       </div>
       <div class="field">
         <label>Password</label>
-        <input class="input" type="password" name="password" placeholder="Enter password" required />
+        <div style="position:relative; display:flex; align-items:center;">
+          <input class="input" type="password" name="password" placeholder="Enter your password" required style="padding-right:42px;" />
+          <button type="button" class="icon-btn" data-toggle-pw style="position:absolute; right:4px; width:32px; height:32px;" title="Show / Hide Password">${icon('eye', 16)}</button>
+        </div>
       </div>
-      <button class="btn btn-primary" type="submit" style="width:100%;">Sign In to SIGRCMAX Stream</button>
+      <button class="btn btn-primary" type="submit" style="width:100%; margin-top:4px;">Sign In to SIGRCMAX Stream</button>
     </form>
 
     <form id="auth-register-form" style="display:${defaultTab === 'register' ? 'block' : 'none'};">
       <div class="field">
         <label>Display Name</label>
-        <input class="input" name="display_name" placeholder="Alex Mercer" required />
+        <input class="input" name="display_name" placeholder="Your creator name" required />
       </div>
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
         <div class="field">
           <label>Username</label>
-          <input class="input" name="username" placeholder="alexmercer" required />
+          <input class="input" name="username" placeholder="username" required />
         </div>
         <div class="field">
           <label>Email</label>
-          <input class="input" type="email" name="email" placeholder="alex@sigrcmax.os" required />
+          <input class="input" type="email" name="email" placeholder="you@sigrcmax.os" required />
         </div>
       </div>
       <div class="field">
         <label>Password</label>
-        <input class="input" type="password" name="password" minlength="4" placeholder="At least 4 characters" required />
+        <div style="position:relative; display:flex; align-items:center;">
+          <input class="input" type="password" name="password" minlength="4" placeholder="Create password (or Creator Master Key)" required style="padding-right:42px;" />
+          <button type="button" class="icon-btn" data-toggle-pw style="position:absolute; right:4px; width:32px; height:32px;" title="Show / Hide Password">${icon('eye', 16)}</button>
+        </div>
+      </div>
+      <div class="field">
+        <label>Role Access Code <span class="muted" style="font-weight:500;">(Optional — Staff / Creator Tier)</span></label>
+        <input class="input" type="password" name="role_code" placeholder="Leave blank for standard Creator account" autocomplete="off" />
+        <div class="muted" style="font-size:11.5px; margin-top:2px;">Creator Master &amp; Moderator/Admin codes are verified securely on the server.</div>
       </div>
       <button class="btn btn-primary" type="submit" style="width:100%;">Create Account &amp; Join Network</button>
     </form>
@@ -81,30 +72,20 @@ export function openAuthModal(defaultTab = 'login') {
         const loginForm = panel.querySelector('#auth-login-form');
         const regForm = panel.querySelector('#auth-register-form');
 
+        panel.querySelectorAll('[data-toggle-pw]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const inp = btn.parentElement?.querySelector('input');
+            if (!inp) return;
+            inp.type = inp.type === 'password' ? 'text' : 'password';
+          });
+        });
+
         panel.querySelectorAll('[data-auth-tab]').forEach((btn) => {
           btn.addEventListener('click', () => {
             const tab = btn.dataset.authTab;
             panel.querySelectorAll('[data-auth-tab]').forEach((b) => b.classList.toggle('active', b === btn));
             loginForm.style.display = tab === 'login' ? 'block' : 'none';
             regForm.style.display = tab === 'register' ? 'block' : 'none';
-          });
-        });
-
-        panel.querySelectorAll('[data-demo-user]').forEach((btn) => {
-          btn.addEventListener('click', async () => {
-            try {
-              const res = await api('/api/auth/demo-switch', {
-                method: 'POST',
-                body: JSON.stringify({ user_id: btn.dataset.demoUser }),
-              });
-              setToken(res.token);
-              await refreshSession();
-              close();
-              showToast(`Switched to ${res.user.display_name}`, 'success');
-              updateState({ route: window.location.hash || '#/' });
-            } catch (err) {
-              showToast(err.message, 'error');
-            }
           });
         });
 
@@ -137,7 +118,8 @@ export function openAuthModal(defaultTab = 'login') {
             setToken(res.token);
             await refreshSession();
             close();
-            showToast(`Account created! Create your first channel now.`, 'success');
+            const roleLabel = res.user.role === 'head_admin' ? 'App Creator (Head Admin)' : res.user.role.replace('_', ' ');
+            showToast(`Account created (${roleLabel})! Launch your channel next.`, 'success');
             openCreateChannelModal();
           } catch (err) {
             showToast(err.message, 'error');

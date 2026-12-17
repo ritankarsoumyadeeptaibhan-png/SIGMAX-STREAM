@@ -1,7 +1,7 @@
-import { api, setToken } from '../api.js';
+import { api } from '../api.js';
 import { icon } from '../icons.js';
-import { navigate, refreshSession, state, updateState } from '../state.js';
-import { bindVideoCardInteractions, esc, formatDuration, formatViews, renderVideoCard, renderVideoSkeletons, showToast } from '../ui.js';
+import { navigate, state, updateState } from '../state.js';
+import { bindVideoCardInteractions, esc, formatDuration, formatViews, renderVideoCard, renderVideoSkeletons } from '../ui.js';
 import { openCreateChannelModal } from '../components/authModal.js';
 
 const CATEGORIES = [
@@ -44,13 +44,13 @@ export async function renderHomeView(container) {
       <section class="os-hero">
         <div style="position:relative; z-index:1;">
           <div style="display:inline-flex; align-items:center; gap:8px; padding:4px 10px; border-radius:999px; background:rgba(6,182,212,0.16); border:1px solid rgba(6,182,212,0.35); color:var(--accent-cyan); font-size:11px; font-weight:700; font-family:var(--font-mono); margin-bottom:10px;">
-            ${icon('sparkles', 13)} SIGRCMAX OS NATIVE CREATOR NETWORK
+            ${icon('sparkles', 13)} SIGRCMAX OS • BY RITANKAR CHAKRABORTY
           </div>
           <h1 style="margin:0 0 8px; font-family:var(--font-display); font-size:25px; font-weight:800; letter-spacing:-0.02em; line-height:1.2;">
-            Watch, Create Channels, Collaborate &amp; Publish With Verified Moderation
+            Watch, Build Channels &amp; Publish on a Moderated Creator Network
           </h1>
-          <p class="muted" style="margin:0 0 16px; font-size:14px; line-height:1.5;">
-            Every public video is reviewed by SIGRCMAX's Head-Appointed Moderator Team. Partner with fellow creator channels via mutual permission communities.
+          <p class="muted" style="margin:0 0 14px; font-size:14px; line-height:1.5;">
+            Clean YouTube-inspired streaming powered by SIGRCMAX OS liquid glass, permission-first channel communities, and curator moderation.
           </p>
           <div class="hero-telemetry-row" id="hero-telemetry">
             <span class="telemetry-pill"><span style="color:var(--accent-cyan); display:inline-flex;">${icon('shield', 12)}</span> 100% Mod-Verified Feed</span>
@@ -62,14 +62,6 @@ export async function renderHomeView(container) {
             <button class="btn" id="hero-channel-btn">${icon('tv', 16)} Create Channel</button>
             <button class="btn" id="hero-comm-btn">${icon('users', 16)} Communities</button>
           </div>
-          ${!state.user ? `
-            <div class="quick-persona-bar">
-              <span class="muted" style="font-size:11.5px; font-weight:700;">1-Click Try:</span>
-              <button class="btn btn-sm" data-quick-persona="user_head">${icon('crown', 12)} Head Admin</button>
-              <button class="btn btn-sm" data-quick-persona="user_nova">${icon('shield', 12)} Moderator</button>
-              <button class="btn btn-sm" data-quick-persona="user_kael">${icon('film', 12)} Creator</button>
-            </div>
-          ` : ''}
         </div>
         <div id="hero-spotlight-host">
           <div class="skeleton-box" style="width:100%; aspect-ratio:16/9;"></div>
@@ -102,22 +94,6 @@ export async function renderHomeView(container) {
   container.querySelector('#hero-upload-btn')?.addEventListener('click', () => navigate('#/studio'));
   container.querySelector('#hero-channel-btn')?.addEventListener('click', () => openCreateChannelModal());
   container.querySelector('#hero-comm-btn')?.addEventListener('click', () => navigate('#/communities'));
-  container.querySelectorAll('[data-quick-persona]').forEach((btn) => {
-    btn.addEventListener('click', async () => {
-      try {
-        const res = await api('/api/auth/demo-switch', {
-          method: 'POST',
-          body: JSON.stringify({ user_id: btn.dataset.quickPersona }),
-        });
-        setToken(res.token);
-        await refreshSession();
-        showToast(`Signed in as ${res.user.display_name}`, 'success');
-        updateState({ route: window.location.hash || '#/' });
-      } catch (err) {
-        showToast(err.message, 'error');
-      }
-    });
-  });
   container.querySelector('#clear-search-btn')?.addEventListener('click', () => {
     updateState({ searchQuery: '' });
     renderHomeView(container);

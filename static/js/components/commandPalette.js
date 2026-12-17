@@ -1,8 +1,8 @@
-import { api, setToken } from '../api.js';
+import { api } from '../api.js';
 import { icon } from '../icons.js';
-import { navigate, refreshSession, state, toggleTheme, updateState } from '../state.js';
-import { esc, openModal, showToast } from '../ui.js';
-import { openCreateChannelModal } from './authModal.js';
+import { navigate, state, toggleTheme } from '../state.js';
+import { esc, openModal } from '../ui.js';
+import { openAuthModal, openCreateChannelModal } from './authModal.js';
 
 export function openCommandPalette() {
   const isMod = ['head_admin', 'admin', 'moderator'].includes(state.user?.role);
@@ -41,19 +41,14 @@ export function openCommandPalette() {
 
     <div class="cmd-input-row">
       <span style="color:var(--accent-cyan); display:inline-flex;">${icon('search', 18)}</span>
-      <input id="cmd-search-input" placeholder="Type to search videos, channels, actions, or switch persona..." autocomplete="off" />
+      <input id="cmd-search-input" placeholder="Search videos, channels, or jump to a workspace..." autocomplete="off" />
     </div>
 
-    <div id="cmd-results" style="max-height:360px; overflow-y:auto; display:flex; flex-direction:column; gap:4px;"></div>
+    <div id="cmd-results" style="max-height:380px; overflow-y:auto; display:flex; flex-direction:column; gap:4px;"></div>
 
     <div style="margin-top:14px; padding-top:12px; border-top:1px solid var(--border-subtle); display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">
-      <span class="muted" style="font-size:11.5px;">Quick Persona Switch:</span>
-      <div style="display:flex; gap:6px; flex-wrap:wrap;">
-        <button class="btn btn-sm" data-cmd-persona="user_head">${icon('crown', 12)} Founder</button>
-        <button class="btn btn-sm" data-cmd-persona="user_nova">${icon('shield', 12)} Nova (Mod)</button>
-        <button class="btn btn-sm" data-cmd-persona="user_kael">${icon('film', 12)} Kael</button>
-        <button class="btn btn-sm" data-cmd-persona="user_elena">${icon('zap', 12)} Elena</button>
-      </div>
+      <span class="muted" style="font-size:11.5px;">SIGRCMAX OS 4.0 • Created by Ritankar Chakraborty</span>
+      ${!state.user ? `<button class="btn btn-sm btn-primary" id="cmd-open-auth">${icon('users', 13)} Sign In / Sign Up</button>` : `<span class="muted mono" style="font-size:11px;">Signed in as @${esc(state.user.username)}</span>`}
     </div>
     `,
     {
@@ -61,6 +56,11 @@ export function openCommandPalette() {
         const input = panel.querySelector('#cmd-search-input');
         const listEl = panel.querySelector('#cmd-results');
         let timer = null;
+
+        panel.querySelector('#cmd-open-auth')?.addEventListener('click', () => {
+          close();
+          openAuthModal('login');
+        });
 
         const paint = (queryText = '', remote = { videos: [], channels: [] }) => {
           const q = queryText.trim().toLowerCase();
@@ -139,24 +139,6 @@ export function openCommandPalette() {
               }
             }, 160);
           }
-        });
-
-        panel.querySelectorAll('[data-cmd-persona]').forEach((btn) => {
-          btn.addEventListener('click', async () => {
-            try {
-              const res = await api('/api/auth/demo-switch', {
-                method: 'POST',
-                body: JSON.stringify({ user_id: btn.dataset.cmdPersona }),
-              });
-              setToken(res.token);
-              await refreshSession();
-              close();
-              showToast(`Switched persona to ${res.user.display_name}`, 'success');
-              updateState({ route: window.location.hash || '#/' });
-            } catch (err) {
-              showToast(err.message, 'error');
-            }
-          });
         });
       },
     }

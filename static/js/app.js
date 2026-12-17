@@ -354,7 +354,7 @@ function bindShellEvents() {
         </div>
         <button class="suggestion-row" style="width:100%; border:none; background:transparent;" id="acc-create-ch">${icon('plus', 15)} Create New Channel</button>
         <button class="suggestion-row" style="width:100%; border:none; background:transparent;" id="acc-studio">${icon('video', 15)} Creator Studio</button>
-        <button class="suggestion-row" style="width:100%; border:none; background:transparent;" id="acc-switch">${icon('users', 15)} Switch Account / Persona</button>
+        <button class="suggestion-row" style="width:100%; border:none; background:transparent;" id="acc-switch">${icon('users', 15)} Sign In Another Account</button>
         <button class="suggestion-row" style="width:100%; border:none; background:transparent; color:var(--accent-rose);" id="acc-logout">${icon('x', 15)} Sign Out</button>
       </div>
     `;
@@ -386,6 +386,7 @@ function bindShellEvents() {
     const ap = document.getElementById('account-popover');
     if (np) np.innerHTML = '';
     if (ap) ap.innerHTML = '';
+    document.querySelectorAll('.card-action-menu').forEach((m) => m.remove());
     sugBox.classList.remove('open');
     activeDropdown = null;
   });

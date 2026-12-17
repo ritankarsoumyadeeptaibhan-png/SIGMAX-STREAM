@@ -161,15 +161,13 @@ export function renderVideoCard(v, index = 0) {
     : '';
   const communityPill = v.community_name
     ? `<span class="thumb-pill" style="border-color:${esc(v.community_accent || '#06b6d4')}55;">${icon('users', 11)} ${esc(v.community_name)}</span>`
-    : `<span class="thumb-pill mod-verified">${icon('shield', 11)} Mod Verified</span>`;
+    : '';
 
   return `
-    <article class="video-card reveal-card" style="--stagger:${index};" data-video-id="${esc(v.id)}" data-video-url="${esc(v.video_url)}">
+    <article class="video-card reveal-card" style="--stagger:${index};" data-video-id="${esc(v.id)}" data-video-url="${esc(v.video_url)}" data-channel-handle="${esc(v.channel_handle)}">
       <div class="thumb-wrap">
         <img class="thumb-img" src="${esc(v.thumbnail_url)}" alt="${esc(v.title)}" loading="lazy" />
-        <div class="thumb-badges-top">
-          ${communityPill}
-        </div>
+        ${communityPill ? `<div class="thumb-badges-top">${communityPill}</div>` : ''}
         <button class="icon-btn thumb-quick-save" data-watch-later="${esc(v.id)}" title="Save to Watch Later" style="background:rgba(6,9,19,0.82); color:#fff; width:32px; height:32px;">
           ${icon('clock', 15)}
         </button>
@@ -189,8 +187,12 @@ export function renderVideoCard(v, index = 0) {
             <span>${formatViews(v.views)} views</span>
             <span>•</span>
             <span>${timeAgo(v.published_at || v.created_at)}</span>
-            ${v.resolution ? `<span>• <span class="mono">${esc(v.resolution)}</span></span>` : ''}
           </div>
+        </div>
+        <div style="position:relative;">
+          <button class="icon-btn card-more-btn" data-card-menu="${esc(v.id)}" title="More actions" aria-label="Video actions" style="width:30px; height:30px;">
+            ${icon('moreVertical', 16)}
+          </button>
         </div>
       </div>
     </article>
@@ -237,6 +239,52 @@ export function bindVideoCardInteractions(container) {
     });
 
     card.addEventListener('click', (e) => {
+      const menuBtn = e.target.closest('[data-card-menu]');
+      if (menuBtn) {
+        e.stopPropagation();
+        const existing = card.querySelector('.card-action-menu');
+        document.querySelectorAll('.card-action-menu').forEach((m) => m.remove());
+        if (existing) return;
+
+        const menu = document.createElement('div');
+        menu.className = 'card-action-menu dropdown-menu';
+        menu.style.cssText = 'width:190px; top:34px; right:0; padding:6px;';
+        menu.innerHTML = `
+          <button class="suggestion-row" style="width:100%; border:none; background:transparent;" data-cm-wl>${icon('clock', 14)} Save to Watch Later</button>
+          <button class="suggestion-row" style="width:100%; border:none; background:transparent;" data-cm-copy>${icon('copy', 14)} Copy Share Link</button>
+          <button class="suggestion-row" style="width:100%; border:none; background:transparent;" data-cm-ch>${icon('tv', 14)} Open Channel</button>
+        `;
+        menu.querySelector('[data-cm-wl]').addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          menu.remove();
+          if (!state.user) return showToast('Sign in to save videos to Watch Later', 'info');
+          api(`/api/playlists/wl_${state.user.id}/items`, {
+            method: 'POST',
+            body: JSON.stringify({ video_id: vidId }),
+          })
+            .then((res) => showToast(res.saved ? 'Saved to Watch Later' : 'Removed from Watch Later', 'success'))
+            .catch((err) => showToast(err.message, 'error'));
+        });
+        menu.querySelector('[data-cm-copy]').addEventListener('click', async (ev) => {
+          ev.stopPropagation();
+          menu.remove();
+          const url = `${window.location.origin}/#/watch/${vidId}`;
+          try {
+            await navigator.clipboard.writeText(url);
+            showToast('Video link copied!', 'success');
+          } catch {
+            showToast(url, 'info');
+          }
+        });
+        menu.querySelector('[data-cm-ch]').addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          menu.remove();
+          navigate(`#/channel/${encodeURIComponent(card.dataset.channelHandle || '')}`);
+        });
+        menuBtn.parentElement.appendChild(menu);
+        return;
+      }
+
       const saveBtn = e.target.closest('[data-watch-later]');
       if (saveBtn) {
         e.stopPropagation();

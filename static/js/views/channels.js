@@ -6,6 +6,7 @@ import {
   burstParticles,
   esc,
   formatViews,
+  openModal,
   renderVideoCard,
   roleBadgeHtml,
   showToast,
@@ -128,7 +129,8 @@ export async function renderChannelPage(container, handleOrId) {
               <button class="btn ${channel.is_subscribed ? 'btn-subscribed' : 'btn-primary'}" id="ch-sub-btn">
                 ${channel.is_subscribed ? `${icon('bell', 16)} Subscribed` : `${icon('plus', 16)} Subscribe`}
               </button>
-              ${channel.is_owner ? `<button class="btn" onclick="location.hash='#/studio'">${icon('upload', 16)} Upload to Channel</button>` : ''}
+              ${channel.is_owner ? `<button class="btn" id="ch-edit-btn">${icon('edit', 16)} Edit Channel</button>` : ''}
+              ${channel.is_owner ? `<button class="btn" onclick="location.hash='#/studio'">${icon('upload', 16)} Upload</button>` : ''}
             </div>
           </div>
         </div>
@@ -207,6 +209,61 @@ export async function renderChannelPage(container, handleOrId) {
         activeTab = b.dataset.chTab;
         paint();
       });
+    });
+
+    container.querySelector('#ch-edit-btn')?.addEventListener('click', () => {
+      openModal(
+        `
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:14px;">
+          <h3 style="margin:0; font-family:var(--font-display);">Customize Channel</h3>
+          <button class="icon-btn" data-close-modal>${icon('x', 18)}</button>
+        </div>
+        <form id="edit-ch-form">
+          <div class="field">
+            <label>Channel Name</label>
+            <input class="input" name="name" value="${esc(channel.name)}" required />
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+            <div class="field">
+              <label>Category</label>
+              <input class="input" name="category" value="${esc(channel.category)}" />
+            </div>
+            <div class="field">
+              <label>Accent Color</label>
+              <input class="input" type="color" name="accent_color" value="${esc(channel.accent_color || '#06b6d4')}" style="height:42px; padding:4px;" />
+            </div>
+          </div>
+          <div class="field">
+            <label>Description</label>
+            <textarea class="textarea" name="description">${esc(channel.description || '')}</textarea>
+          </div>
+          <div style="display:flex; justify-content:flex-end; gap:8px;">
+            <button type="button" class="btn" data-close-modal>Cancel</button>
+            <button type="submit" class="btn btn-primary">Save Changes</button>
+          </div>
+        </form>
+        `,
+        {
+          onMount: (panel, close) => {
+            panel.querySelector('#edit-ch-form').addEventListener('submit', async (e) => {
+              e.preventDefault();
+              const fd = new FormData(e.target);
+              try {
+                const res = await api(`/api/channels/${channel.id}`, {
+                  method: 'PATCH',
+                  body: JSON.stringify(Object.fromEntries(fd.entries())),
+                });
+                Object.assign(channel, res.channel);
+                close();
+                showToast('Channel updated!', 'success');
+                paint();
+              } catch (err) {
+                showToast(err.message, 'error');
+              }
+            });
+          },
+        }
+      );
     });
 
     container.querySelector('#ch-sub-btn').addEventListener('click', async (e) => {

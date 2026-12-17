@@ -20,7 +20,7 @@ export async function renderStudioView(container) {
         <div style="color:var(--accent-cyan); margin-bottom:12px;">${icon('video', 42)}</div>
         <h2 style="margin:0 0 8px;">SIGRCMAX Creator Studio</h2>
         <p class="muted" style="margin:0 0 20px;">Sign in or create an account to launch channels, upload videos, and track Moderator approval status.</p>
-        <button class="btn btn-primary" id="studio-signin-btn">Sign In / Switch Persona</button>
+        <button class="btn btn-primary" id="studio-signin-btn">Sign In / Create Account</button>
       </div>
     `;
     container.querySelector('#studio-signin-btn').addEventListener('click', () => openAuthModal('login'));
