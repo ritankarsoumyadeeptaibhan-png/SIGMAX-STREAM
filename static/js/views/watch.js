@@ -185,7 +185,10 @@ export async function renderWatchView(container, videoId, queryParams = {}) {
                       </select>
                     </label>
                   ` : '<span class="muted" style="font-size:12px;">Supports timestamps like 00:04</span>'}
-                  <button type="submit" class="btn btn-primary btn-sm">${icon('message', 14)} Post Comment</button>
+                  <div style="display:flex; align-items:center; gap:8px;">
+                    <button type="button" class="btn btn-sm" id="btn-insert-ts" title="Insert current video timestamp">${icon('clock', 13)} Timestamp</button>
+                    <button type="submit" class="btn btn-primary btn-sm">${icon('message', 14)} Post Comment</button>
+                  </div>
                 </div>
               </div>
             </div>
@@ -554,6 +557,16 @@ export async function renderWatchView(container, videoId, queryParams = {}) {
   }
 
   paintComments();
+
+  container.querySelector('#btn-insert-ts')?.addEventListener('click', () => {
+    const ta = container.querySelector('#comment-form textarea[name="content"]');
+    if (!ta) return;
+    const sec = Math.floor(activePlayerHandle?.getCurrentTime?.() || 0);
+    const stamp = `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
+    const prefix = ta.value && !ta.value.endsWith(' ') ? ' ' : '';
+    ta.value += `${prefix}${stamp} `;
+    ta.focus();
+  });
 
   container.querySelector('#comment-form').addEventListener('submit', async (e) => {
     e.preventDefault();

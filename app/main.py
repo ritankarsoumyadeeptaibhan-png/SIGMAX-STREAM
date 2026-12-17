@@ -3,6 +3,7 @@ import mimetypes
 import os
 import time
 import uuid
+from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
@@ -20,6 +21,7 @@ from fastapi import (
     status,
 )
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -58,13 +60,23 @@ from .media_gen import (
     generate_banner_png,
     inspect_video_and_generate_thumbnail,
 )
-from .seed import seed_database
+from .seed import ensure_seed_video, seed_database, start_background_media_seed
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 STATIC_DIR = BASE_DIR / "static"
 
-app = FastAPI(title="SIGRCMAX Stream", version="4.0.0")
 
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    init_db()
+    seed_database()
+    start_background_media_seed()
+    yield
+
+
+app = FastAPI(title="SIGRCMAX Stream", version="4.0.0", lifespan=lifespan)
+
+app.add_middleware(GZipMiddleware, minimum_size=500)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -72,12 +84,6 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
-
-@app.on_event("startup")
-def on_startup() -> None:
-    init_db()
-    seed_database()
 
 
 # ---------- Pydantic Schemas ----------
@@ -223,7 +229,10 @@ def _stream_file_range(path: Path, range_header: Optional[str]) -> Response:
 @app.get("/media/videos/{filename}")
 def serve_video(filename: str, range: Optional[str] = Header(default=None)):
     safe_name = os.path.basename(filename)
-    return _stream_file_range(VIDEOS_DIR / safe_name, range)
+    video_path = VIDEOS_DIR / safe_name
+    if not video_path.exists() or video_path.stat().st_size <= 1024:
+        ensure_seed_video(safe_name)
+    return _stream_file_range(video_path, range)
 
 
 @app.get("/media/thumbnails/{filename}")
@@ -231,7 +240,7 @@ def serve_thumbnail(filename: str):
     path = THUMBNAILS_DIR / os.path.basename(filename)
     if not path.exists():
         raise HTTPException(status_code=404)
-    return FileResponse(path)
+    return FileResponse(path, headers={"Cache-Control": "public, max-age=86400"})
 
 
 @app.get("/media/avatars/{filename}")
@@ -239,7 +248,7 @@ def serve_avatar(filename: str):
     path = AVATARS_DIR / os.path.basename(filename)
     if not path.exists():
         raise HTTPException(status_code=404)
-    return FileResponse(path)
+    return FileResponse(path, headers={"Cache-Control": "public, max-age=86400"})
 
 
 @app.get("/media/banners/{filename}")
@@ -247,7 +256,7 @@ def serve_banner(filename: str):
     path = BANNERS_DIR / os.path.basename(filename)
     if not path.exists():
         raise HTTPException(status_code=404)
-    return FileResponse(path)
+    return FileResponse(path, headers={"Cache-Control": "public, max-age=86400"})
 
 
 # ---------- Auth Endpoints ----------

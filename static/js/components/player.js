@@ -304,6 +304,9 @@ export function mountProPlayer(container, video, { initialTime = 0, onTheaterTog
   window.addEventListener('keydown', onKeyDown);
 
   return {
+    getCurrentTime() {
+      return Number(videoEl.currentTime || 0);
+    },
     seekTo(sec) {
       videoEl.currentTime = Number(sec || 0);
       videoEl.play().catch(() => {});

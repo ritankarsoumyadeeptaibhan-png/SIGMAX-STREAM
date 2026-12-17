@@ -1,23 +1,36 @@
 import math
 import os
-import struct
 import subprocess
+import threading
 import wave
 from pathlib import Path
-from typing import Optional, Tuple
+from typing import Dict, Tuple
 
 import imageio_ffmpeg
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageDraw, ImageFont
 
 from .database import AVATARS_DIR, BANNERS_DIR, THUMBNAILS_DIR, VIDEOS_DIR
+
+_VIDEO_LOCKS: Dict[str, threading.Lock] = {}
+_LOCKS_GUARD = threading.Lock()
+
+
+def _lock_for_video(filename: str) -> threading.Lock:
+    with _LOCKS_GUARD:
+        if filename not in _VIDEO_LOCKS:
+            _VIDEO_LOCKS[filename] = threading.Lock()
+        return _VIDEO_LOCKS[filename]
 
 
 def _get_font(size: int, bold: bool = False) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
     candidates = [
+        # Windows
         "C:/Windows/Fonts/segoeuib.ttf" if bold else "C:/Windows/Fonts/segoeui.ttf",
         "C:/Windows/Fonts/arialbd.ttf" if bold else "C:/Windows/Fonts/arial.ttf",
-        "C:/Windows/Fonts/calibrib.ttf" if bold else "C:/Windows/Fonts/calibri.ttf",
+        # Linux (Render / Ubuntu / Debian)
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf" if bold else "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+        "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf" if bold else "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
     ]
     for path in candidates:
         if os.path.exists(path):
@@ -25,7 +38,10 @@ def _get_font(size: int, bold: bool = False) -> ImageFont.FreeTypeFont | ImageFo
                 return ImageFont.truetype(path, size=size)
             except Exception:
                 pass
-    return ImageFont.load_default()
+    try:
+        return ImageFont.load_default(size=size)
+    except TypeError:
+        return ImageFont.load_default()
 
 
 def _hex_to_rgb(hex_color: str) -> Tuple[int, int, int]:
@@ -121,6 +137,103 @@ def _write_synth_wav(wav_path: Path, duration_sec: float, base_freq: float, temp
         wf.writeframes(pcm.tobytes())
 
 
+def _render_motion_frame(
+    w: int,
+    h: int,
+    nx: np.ndarray,
+    ny: np.ndarray,
+    dark: np.ndarray,
+    c1: np.ndarray,
+    c2: np.ndarray,
+    c1_hex: str,
+    c2_hex: str,
+    title: str,
+    channel_label: str,
+    badge: str,
+    t: float,
+    progress_ratio: float,
+    vertical: bool,
+    font_title,
+    font_sub,
+    font_meta,
+) -> Image.Image:
+    phase = t * 1.35
+    cx1 = 0.30 + 0.18 * math.sin(phase)
+    cy1 = 0.36 + 0.14 * math.cos(phase * 0.9)
+    cx2 = 0.72 + 0.18 * math.cos(phase * 0.75)
+    cy2 = 0.65 + 0.15 * math.sin(phase * 1.1)
+
+    g1 = np.exp(-((nx - cx1) ** 2 / 0.10 + (ny - cy1) ** 2 / 0.14))[..., None]
+    g2 = np.exp(-((nx - cx2) ** 2 / 0.12 + (ny - cy2) ** 2 / 0.14))[..., None]
+    scan = (0.04 * np.sin(ny * 45.0 - t * 6.0))[..., None]
+
+    frame_arr = np.clip(dark + c1 * g1 * 0.9 + c2 * g2 * 0.85 + scan * 255.0, 0, 255).astype(np.uint8)
+    img = Image.fromarray(frame_arr, mode="RGB").convert("RGBA")
+    draw = ImageDraw.Draw(img)
+
+    cx, cy = w // 2, int(h * (0.44 if vertical else 0.45))
+    r = int(min(w, h) * 0.22)
+    angle_offset = (t * 60) % 360
+    draw.arc((cx - r, cy - r, cx + r, cy + r), start=angle_offset, end=angle_offset + 210, fill=(255, 255, 255, 140), width=3)
+    draw.arc((cx - r + 14, cy - r + 14, cx + r - 14, cy + r - 14), start=-angle_offset, end=-angle_offset + 170, fill=(*_hex_to_rgb(c1_hex), 200), width=2)
+
+    bar_count = 20 if vertical else 32
+    bar_w = max(4, (w - 80) // (bar_count * 2))
+    base_y = h - (84 if vertical else 58)
+    start_x = (w - bar_count * bar_w * 2) // 2
+    for b in range(bar_count):
+        amp = 8 + 28 * abs(math.sin(t * 4.5 + b * 0.42) * math.cos(t * 2.1 + b * 0.15))
+        bx = start_x + b * bar_w * 2
+        color = (*_hex_to_rgb(c1_hex if b % 2 == 0 else c2_hex), 215)
+        draw.rounded_rectangle((bx, base_y - amp, bx + bar_w, base_y), radius=2, fill=color)
+
+    draw.rounded_rectangle((26, 24, 26 + max(130, len(badge) * 9 + 34), 52), radius=12, fill=(15, 23, 42, 185), outline=(*_hex_to_rgb(c1_hex), 190), width=1)
+    draw.text((38, 30), badge.upper(), fill=(224, 242, 254, 245), font=font_meta)
+
+    max_chars = 22 if vertical else 38
+    short_title = title if len(title) <= max_chars else title[: max_chars - 1] + "…"
+    draw.text((26, h - (150 if vertical else 120)), short_title, fill=(255, 255, 255, 250), font=font_title)
+    draw.text((26, h - (116 if vertical else 86)), f"{channel_label}  •  SIGRCMAX STREAM", fill=(203, 213, 225, 230), font=font_sub)
+
+    prog_w = int((w - 52) * progress_ratio)
+    draw.rectangle((26, h - 18, w - 26, h - 14), fill=(255, 255, 255, 45))
+    draw.rectangle((26, h - 18, 26 + prog_w, h - 14), fill=(*_hex_to_rgb(c1_hex), 240))
+    return img.convert("RGB")
+
+
+def generate_thumbnail_png(
+    thumb_filename: str,
+    title: str,
+    channel_label: str,
+    badge: str,
+    c1_hex: str,
+    c2_hex: str,
+    vertical: bool = False,
+) -> Tuple[str, str]:
+    """Fast PNG thumbnail generation (<20ms) so server boot is instantaneous."""
+    thumb_path = THUMBNAILS_DIR / thumb_filename
+    resolution = "720x1280" if vertical else "720p"
+    if thumb_path.exists():
+        return f"/media/thumbnails/{thumb_filename}", resolution
+
+    w, h = (360, 640) if vertical else (640, 360)
+    c1 = np.array(_hex_to_rgb(c1_hex), dtype=np.float32)
+    c2 = np.array(_hex_to_rgb(c2_hex), dtype=np.float32)
+    dark = np.array([7, 10, 20], dtype=np.float32)
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    font_title = _get_font(22 if vertical else 26, bold=True)
+    font_sub = _get_font(13 if vertical else 15, bold=True)
+    font_meta = _get_font(11 if vertical else 12, bold=False)
+
+    rgb = _render_motion_frame(
+        w, h, xx / w, yy / h, dark, c1, c2, c1_hex, c2_hex,
+        title, channel_label, badge, t=1.4, progress_ratio=0.35,
+        vertical=vertical, font_title=font_title, font_sub=font_sub, font_meta=font_meta,
+    )
+    rgb.save(thumb_path, format="PNG", optimize=True)
+    return f"/media/thumbnails/{thumb_filename}", resolution
+
+
 def generate_motion_video_and_thumb(
     video_filename: str,
     thumb_filename: str,
@@ -130,7 +243,7 @@ def generate_motion_video_and_thumb(
     c1_hex: str,
     c2_hex: str,
     duration_sec: float = 8.0,
-    fps: int = 24,
+    fps: int = 15,
     vertical: bool = False,
     base_freq: float = 220.0,
 ) -> Tuple[str, str, float, str]:
@@ -138,133 +251,97 @@ def generate_motion_video_and_thumb(
     thumb_path = THUMBNAILS_DIR / thumb_filename
     resolution = "720x1280" if vertical else "720p"
 
-    if video_path.exists() and thumb_path.exists():
-        return (
-            f"/media/videos/{video_filename}",
-            f"/media/thumbnails/{thumb_filename}",
-            duration_sec,
-            resolution,
-        )
+    with _lock_for_video(video_filename):
+        if video_path.exists() and video_path.stat().st_size > 1024 and thumb_path.exists():
+            return (
+                f"/media/videos/{video_filename}",
+                f"/media/thumbnails/{thumb_filename}",
+                duration_sec,
+                resolution,
+            )
 
-    w, h = (432, 768) if vertical else (854, 480)
-    c1 = np.array(_hex_to_rgb(c1_hex), dtype=np.float32)
-    c2 = np.array(_hex_to_rgb(c2_hex), dtype=np.float32)
-    dark = np.array([7, 10, 20], dtype=np.float32)
+        w, h = (360, 640) if vertical else (640, 360)
+        c1 = np.array(_hex_to_rgb(c1_hex), dtype=np.float32)
+        c2 = np.array(_hex_to_rgb(c2_hex), dtype=np.float32)
+        dark = np.array([7, 10, 20], dtype=np.float32)
 
-    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
-    nx = xx / w
-    ny = yy / h
+        yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+        nx = xx / w
+        ny = yy / h
 
-    ffmpeg_exe = imageio_ffmpeg.get_ffmpeg_exe()
-    tmp_wav = VIDEOS_DIR / f"_tmp_{video_filename}.wav"
-    _write_synth_wav(tmp_wav, duration_sec, base_freq, tempo_hz=1.5)
+        ffmpeg_exe = imageio_ffmpeg.get_ffmpeg_exe()
+        tmp_wav = VIDEOS_DIR / f"_tmp_{video_filename}.wav"
+        tmp_mp4 = VIDEOS_DIR / f"_tmp_{video_filename}"
+        _write_synth_wav(tmp_wav, duration_sec, base_freq, tempo_hz=1.5)
 
-    total_frames = int(duration_sec * fps)
-    font_title = _get_font(28 if vertical else 34, bold=True)
-    font_sub = _get_font(16 if vertical else 19, bold=True)
-    font_meta = _get_font(13 if vertical else 15, bold=False)
+        total_frames = int(duration_sec * fps)
+        font_title = _get_font(22 if vertical else 26, bold=True)
+        font_sub = _get_font(13 if vertical else 15, bold=True)
+        font_meta = _get_font(11 if vertical else 12, bold=False)
 
-    cmd = [
-        ffmpeg_exe,
-        "-y",
-        "-f",
-        "rawvideo",
-        "-vcodec",
-        "rawvideo",
-        "-s",
-        f"{w}x{h}",
-        "-pix_fmt",
-        "rgb24",
-        "-r",
-        str(fps),
-        "-i",
-        "-",
-        "-i",
-        str(tmp_wav),
-        "-c:v",
-        "libx264",
-        "-preset",
-        "ultrafast",
-        "-pix_fmt",
-        "yuv420p",
-        "-c:a",
-        "aac",
-        "-b:a",
-        "96k",
-        "-shortest",
-        "-movflags",
-        "+faststart",
-        str(video_path),
-    ]
+        cmd = [
+            ffmpeg_exe,
+            "-y",
+            "-f",
+            "rawvideo",
+            "-vcodec",
+            "rawvideo",
+            "-s",
+            f"{w}x{h}",
+            "-pix_fmt",
+            "rgb24",
+            "-r",
+            str(fps),
+            "-i",
+            "-",
+            "-i",
+            str(tmp_wav),
+            "-c:v",
+            "libx264",
+            "-preset",
+            "ultrafast",
+            "-crf",
+            "28",
+            "-pix_fmt",
+            "yuv420p",
+            "-c:a",
+            "aac",
+            "-b:a",
+            "64k",
+            "-shortest",
+            "-movflags",
+            "+faststart",
+            str(tmp_mp4),
+        ]
 
-    proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    thumb_saved = False
+        proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        thumb_saved = thumb_path.exists()
 
-    try:
-        for i in range(total_frames):
-            t = i / fps
-            phase = t * 1.35
-            cx1 = 0.30 + 0.18 * math.sin(phase)
-            cy1 = 0.36 + 0.14 * math.cos(phase * 0.9)
-            cx2 = 0.72 + 0.18 * math.cos(phase * 0.75)
-            cy2 = 0.65 + 0.15 * math.sin(phase * 1.1)
+        try:
+            for i in range(total_frames):
+                t = i / fps
+                rgb_frame = _render_motion_frame(
+                    w, h, nx, ny, dark, c1, c2, c1_hex, c2_hex,
+                    title, channel_label, badge, t=t, progress_ratio=(i + 1) / total_frames,
+                    vertical=vertical, font_title=font_title, font_sub=font_sub, font_meta=font_meta,
+                )
+                if not thumb_saved and i == min(total_frames - 1, int(fps * 1.4)):
+                    rgb_frame.save(thumb_path, format="PNG", optimize=True)
+                    thumb_saved = True
 
-            g1 = np.exp(-((nx - cx1) ** 2 / 0.10 + (ny - cy1) ** 2 / 0.14))[..., None]
-            g2 = np.exp(-((nx - cx2) ** 2 / 0.12 + (ny - cy2) ** 2 / 0.14))[..., None]
-            scan = (0.04 * np.sin(ny * 45.0 - t * 6.0))[..., None]
-
-            frame_arr = np.clip(dark + c1 * g1 * 0.9 + c2 * g2 * 0.85 + scan * 255.0, 0, 255).astype(np.uint8)
-            img = Image.fromarray(frame_arr, mode="RGB").convert("RGBA")
-            draw = ImageDraw.Draw(img)
-
-            # Futuristic quantum HUD ring + waveform
-            cx, cy = w // 2, int(h * (0.44 if vertical else 0.45))
-            r = int(min(w, h) * 0.22)
-            angle_offset = (t * 60) % 360
-            draw.arc((cx - r, cy - r, cx + r, cy + r), start=angle_offset, end=angle_offset + 210, fill=(255, 255, 255, 140), width=3)
-            draw.arc((cx - r + 14, cy - r + 14, cx + r - 14, cy + r - 14), start=-angle_offset, end=-angle_offset + 170, fill=(*_hex_to_rgb(c1_hex), 200), width=2)
-
-            # Audio-reactive visualizer bars at bottom
-            bar_count = 24 if vertical else 40
-            bar_w = max(4, (w - 96) // (bar_count * 2))
-            base_y = h - (90 if vertical else 62)
-            start_x = (w - bar_count * bar_w * 2) // 2
-            for b in range(bar_count):
-                amp = 10 + 34 * abs(math.sin(t * 4.5 + b * 0.42) * math.cos(t * 2.1 + b * 0.15))
-                bx = start_x + b * bar_w * 2
-                color = (*_hex_to_rgb(c1_hex if b % 2 == 0 else c2_hex), 215)
-                draw.rounded_rectangle((bx, base_y - amp, bx + bar_w, base_y), radius=2, fill=color)
-
-            # Badge pill
-            draw.rounded_rectangle((32, 28, 32 + max(140, len(badge) * 10 + 36), 60), radius=14, fill=(15, 23, 42, 185), outline=(*_hex_to_rgb(c1_hex), 190), width=1)
-            draw.text((46, 35), badge.upper(), fill=(224, 242, 254, 245), font=font_meta)
-
-            # Title & channel overlay
-            max_chars = 24 if vertical else 40
-            short_title = title if len(title) <= max_chars else title[: max_chars - 1] + "…"
-            draw.text((32, h - (170 if vertical else 135)), short_title, fill=(255, 255, 255, 250), font=font_title)
-            draw.text((32, h - (130 if vertical else 94)), f"{channel_label}  •  SIGRCMAX STREAM", fill=(203, 213, 225, 230), font=font_sub)
-
-            # Subtle progress bar along very bottom
-            prog_w = int((w - 64) * ((i + 1) / total_frames))
-            draw.rectangle((32, h - 22, w - 32, h - 18), fill=(255, 255, 255, 45))
-            draw.rectangle((32, h - 22, 32 + prog_w, h - 18), fill=(*_hex_to_rgb(c1_hex), 240))
-
-            rgb_frame = img.convert("RGB")
-            if not thumb_saved and i == min(total_frames - 1, int(fps * 1.4)):
-                thumb_img = rgb_frame.copy()
-                thumb_img.save(thumb_path, format="PNG", optimize=True)
-                thumb_saved = True
+                if proc.stdin:
+                    proc.stdin.write(rgb_frame.tobytes())
 
             if proc.stdin:
-                proc.stdin.write(rgb_frame.tobytes())
-
-        if proc.stdin:
-            proc.stdin.close()
-        proc.wait(timeout=45)
-    finally:
-        if tmp_wav.exists():
-            tmp_wav.unlink(missing_ok=True)
+                proc.stdin.close()
+            proc.wait(timeout=45)
+            if tmp_mp4.exists() and tmp_mp4.stat().st_size > 1024:
+                os.replace(tmp_mp4, video_path)
+        finally:
+            if tmp_wav.exists():
+                tmp_wav.unlink(missing_ok=True)
+            if tmp_mp4.exists():
+                tmp_mp4.unlink(missing_ok=True)
 
     return (
         f"/media/videos/{video_filename}",

@@ -1,19 +1,19 @@
-import { api } from '../api.js';
+import { api, setToken } from '../api.js';
 import { icon } from '../icons.js';
-import { navigate, state, updateState } from '../state.js';
-import { bindVideoCardInteractions, esc, formatDuration, formatViews, renderVideoCard, renderVideoSkeletons } from '../ui.js';
+import { navigate, refreshSession, state, updateState } from '../state.js';
+import { bindVideoCardInteractions, esc, formatDuration, formatViews, renderVideoCard, renderVideoSkeletons, showToast } from '../ui.js';
 import { openCreateChannelModal } from '../components/authModal.js';
 
 const CATEGORIES = [
-  'All',
-  'SIGRCMAX OS',
-  'Technology',
-  'AI & Science',
-  'Cinema',
-  'Music & Audio',
-  'Design & 3D',
-  'Tutorials',
-  'Gaming',
+  { name: 'All', ic: 'sparkles' },
+  { name: 'SIGRCMAX OS', ic: 'monitor' },
+  { name: 'Technology', ic: 'sliders' },
+  { name: 'AI & Science', ic: 'zap' },
+  { name: 'Cinema', ic: 'film' },
+  { name: 'Music & Audio', ic: 'volume' },
+  { name: 'Design & 3D', ic: 'grid' },
+  { name: 'Tutorials', ic: 'video' },
+  { name: 'Gaming', ic: 'play' },
 ];
 
 export async function renderHomeView(container) {
@@ -22,7 +22,7 @@ export async function renderHomeView(container) {
       <div class="chip-bar">
         <div class="chip-scroll" id="home-chips">
           ${CATEGORIES.map(
-            (cat) => `<button class="chip ${state.selectedCategory === cat ? 'active' : ''}" data-cat="${esc(cat)}">${esc(cat)}</button>`
+            (cat) => `<button class="chip ${state.selectedCategory === cat.name ? 'active' : ''}" data-cat="${esc(cat.name)}" style="display:inline-flex; align-items:center; gap:6px;">${icon(cat.ic, 13)} ${esc(cat.name)}</button>`
           ).join('')}
         </div>
         <div style="display:flex; align-items:center; gap:8px;">
@@ -52,16 +52,30 @@ export async function renderHomeView(container) {
           <p class="muted" style="margin:0 0 16px; font-size:14px; line-height:1.5;">
             Every public video is reviewed by SIGRCMAX's Head-Appointed Moderator Team. Partner with fellow creator channels via mutual permission communities.
           </p>
+          <div class="hero-telemetry-row" id="hero-telemetry">
+            <span class="telemetry-pill"><span style="color:var(--accent-cyan); display:inline-flex;">${icon('shield', 12)}</span> 100% Mod-Verified Feed</span>
+            <span class="telemetry-pill"><span style="color:var(--accent-emerald); display:inline-flex;">${icon('users', 12)}</span> Permission Communities</span>
+            <span class="telemetry-pill"><span style="color:var(--accent-violet); display:inline-flex;">${icon('command', 12)}</span> Ctrl+K Launcher</span>
+          </div>
           <div style="display:flex; gap:10px; flex-wrap:wrap;">
             <button class="btn btn-primary" id="hero-upload-btn">${icon('upload', 16)} Upload Video</button>
             <button class="btn" id="hero-channel-btn">${icon('tv', 16)} Create Channel</button>
             <button class="btn" id="hero-comm-btn">${icon('users', 16)} Communities</button>
           </div>
+          ${!state.user ? `
+            <div class="quick-persona-bar">
+              <span class="muted" style="font-size:11.5px; font-weight:700;">1-Click Try:</span>
+              <button class="btn btn-sm" data-quick-persona="user_head">${icon('crown', 12)} Head Admin</button>
+              <button class="btn btn-sm" data-quick-persona="user_nova">${icon('shield', 12)} Moderator</button>
+              <button class="btn btn-sm" data-quick-persona="user_kael">${icon('film', 12)} Creator</button>
+            </div>
+          ` : ''}
         </div>
         <div id="hero-spotlight-host">
           <div class="skeleton-box" style="width:100%; aspect-ratio:16/9;"></div>
         </div>
       </section>
+      <div id="home-channels-strip" class="channel-pill-strip" style="display:none;"></div>
       ` : `
       <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:18px;">
         <h2 style="margin:0; font-family:var(--font-display); font-size:20px;">Search results for "${esc(state.searchQuery)}"</h2>
@@ -88,6 +102,22 @@ export async function renderHomeView(container) {
   container.querySelector('#hero-upload-btn')?.addEventListener('click', () => navigate('#/studio'));
   container.querySelector('#hero-channel-btn')?.addEventListener('click', () => openCreateChannelModal());
   container.querySelector('#hero-comm-btn')?.addEventListener('click', () => navigate('#/communities'));
+  container.querySelectorAll('[data-quick-persona]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      try {
+        const res = await api('/api/auth/demo-switch', {
+          method: 'POST',
+          body: JSON.stringify({ user_id: btn.dataset.quickPersona }),
+        });
+        setToken(res.token);
+        await refreshSession();
+        showToast(`Signed in as ${res.user.display_name}`, 'success');
+        updateState({ route: window.location.hash || '#/' });
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    });
+  });
   container.querySelector('#clear-search-btn')?.addEventListener('click', () => {
     updateState({ searchQuery: '' });
     renderHomeView(container);
@@ -123,10 +153,35 @@ export async function renderHomeView(container) {
     });
     if (state.searchQuery.trim()) params.set('q', state.searchQuery.trim());
 
-    const [stdData, shortData] = await Promise.all([
+    const [stdData, shortData, chData] = await Promise.all([
       api(`/api/videos?${params.toString()}&video_type=standard`),
       api(`/api/videos?${params.toString()}&video_type=short`),
+      api('/api/channels'),
     ]);
+
+    const chStrip = container.querySelector('#home-channels-strip');
+    if (chStrip && chData?.channels?.length && !state.searchQuery) {
+      chStrip.style.display = 'flex';
+      chStrip.innerHTML = chData.channels
+        .map(
+          (c) => `
+          <div class="channel-mini-card" data-strip-ch="${esc(c.handle)}">
+            <img class="avatar avatar-sm" src="${esc(c.avatar_url)}" alt="${esc(c.name)}" />
+            <div>
+              <div style="font-size:13px; font-weight:700; display:flex; align-items:center; gap:4px;">
+                <span>${esc(c.name)}</span>
+                ${c.verified ? `<span style="color:var(--accent-cyan); display:inline-flex;">${icon('checkCircle', 12)}</span>` : ''}
+              </div>
+              <div class="muted" style="font-size:11px;">${formatViews(c.subscriber_count)} subs</div>
+            </div>
+          </div>
+        `
+        )
+        .join('');
+      chStrip.querySelectorAll('[data-strip-ch]').forEach((el) => {
+        el.addEventListener('click', () => navigate(`#/channel/${encodeURIComponent(el.dataset.stripCh)}`));
+      });
+    }
 
     const spotlightHost = container.querySelector('#hero-spotlight-host');
     if (spotlightHost) {

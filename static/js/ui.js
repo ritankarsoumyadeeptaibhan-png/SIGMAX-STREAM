@@ -173,6 +173,7 @@ export function renderVideoCard(v, index = 0) {
         <button class="icon-btn thumb-quick-save" data-watch-later="${esc(v.id)}" title="Save to Watch Later" style="background:rgba(6,9,19,0.82); color:#fff; width:32px; height:32px;">
           ${icon('clock', 15)}
         </button>
+        <div class="thumb-play-hover">${icon('play', 18)}</div>
         <span class="thumb-duration">${formatDuration(v.duration_sec)}</span>
         <div class="thumb-preview-bar"><div class="thumb-preview-bar-fill"></div></div>
       </div>
