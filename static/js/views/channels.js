@@ -28,6 +28,15 @@ export async function renderChannelsDirectory(container) {
         <button class="btn btn-primary" id="dir-create-ch">${icon('plus', 16)} Create New Channel</button>
       </div>
 
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:18px;">
+        <div class="chip-scroll" id="ch-cat-chips">
+          ${['All', 'SIGRCMAX OS', 'Technology', 'AI & Science', 'Cinema', 'Music & Audio', 'Design & 3D']
+            .map((cat, idx) => `<button class="chip ${idx === 0 ? 'active' : ''}" data-ch-cat="${esc(cat)}">${esc(cat)}</button>`)
+            .join('')}
+        </div>
+        <input class="input" id="ch-search-input" placeholder="Filter channels..." style="width:220px; padding:7px 12px; font-size:13px;" />
+      </div>
+
       <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(310px, 1fr)); gap:16px;" id="channels-grid">
         ${channels
           .map(
@@ -66,6 +75,26 @@ export async function renderChannelsDirectory(container) {
   container.querySelector('#dir-create-ch').addEventListener('click', () => {
     openCreateChannelModal(() => renderChannelsDirectory(container));
   });
+
+  let activeChCat = 'All';
+  const applyChannelFilter = () => {
+    const q = (container.querySelector('#ch-search-input')?.value || '').trim().toLowerCase();
+    container.querySelectorAll('#channels-grid > .glass-card').forEach((card, i) => {
+      const ch = channels[i];
+      if (!ch) return;
+      const matchCat = activeChCat === 'All' || ch.category === activeChCat;
+      const matchQ = !q || ch.name.toLowerCase().includes(q) || ch.handle.toLowerCase().includes(q);
+      card.style.display = matchCat && matchQ ? 'flex' : 'none';
+    });
+  };
+  container.querySelectorAll('[data-ch-cat]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      activeChCat = btn.dataset.chCat;
+      container.querySelectorAll('[data-ch-cat]').forEach((b) => b.classList.toggle('active', b === btn));
+      applyChannelFilter();
+    });
+  });
+  container.querySelector('#ch-search-input')?.addEventListener('input', applyChannelFilter);
 
   container.querySelectorAll('[data-open-ch]').forEach((el) => {
     el.addEventListener('click', () => navigate(`#/channel/${encodeURIComponent(el.dataset.openCh)}`));

@@ -1,7 +1,7 @@
 import { api } from '../api.js';
 import { icon } from '../icons.js';
 import { state } from '../state.js';
-import { bindVideoCardInteractions, esc, renderVideoCard } from '../ui.js';
+import { bindVideoCardInteractions, esc, openModal, renderVideoCard, showToast } from '../ui.js';
 import { openAuthModal } from '../components/authModal.js';
 
 export async function renderSubscriptionsView(container) {
@@ -56,11 +56,23 @@ export async function renderLibraryView(container, mode = 'library') {
   if (mode === 'history') {
     container.innerHTML = `
       <div class="animate-page">
-        <h1 style="margin:0 0 18px; font-family:var(--font-display); font-size:24px;">${icon('history', 22)} Watch History</h1>
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:18px;">
+          <h1 style="margin:0; font-family:var(--font-display); font-size:24px;">${icon('history', 22)} Watch History</h1>
+          ${lib.history.length ? `<button class="btn btn-sm" id="btn-clear-history">${icon('trash', 14)} Clear Watch History</button>` : ''}
+        </div>
         ${lib.history.length ? `<div class="video-grid" id="hist-grid">${lib.history.map(renderVideoCard).join('')}</div>` : `<div class="glass-card muted" style="padding:36px; text-align:center;">Your watch history is empty. Watch any video to record progress!</div>`}
       </div>
     `;
     bindVideoCardInteractions(container.querySelector('#hist-grid'));
+    container.querySelector('#btn-clear-history')?.addEventListener('click', async () => {
+      try {
+        await api('/api/library/history', { method: 'DELETE' });
+        showToast('Watch history cleared', 'info');
+        renderLibraryView(container, 'history');
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    });
     return;
   }
 
@@ -77,7 +89,10 @@ export async function renderLibraryView(container, mode = 'library') {
 
   container.innerHTML = `
     <div class="animate-page">
-      <h1 style="margin:0 0 18px; font-family:var(--font-display); font-size:24px;">Playlists &amp; Watch Later</h1>
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:18px;">
+        <h1 style="margin:0; font-family:var(--font-display); font-size:24px;">Playlists &amp; Watch Later</h1>
+        <button class="btn btn-primary btn-sm" id="btn-new-playlist">${icon('plus', 15)} New Playlist</button>
+      </div>
       ${lib.playlists
         .map(
           (pl) => `
@@ -91,4 +106,37 @@ export async function renderLibraryView(container, mode = 'library') {
     </div>
   `;
   bindVideoCardInteractions(container);
+  container.querySelector('#btn-new-playlist')?.addEventListener('click', () => {
+    openModal(
+      `
+      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:14px;">
+        <h3 style="margin:0; font-family:var(--font-display);">Create New Playlist</h3>
+        <button class="icon-btn" data-close-modal>${icon('x', 18)}</button>
+      </div>
+      <form id="lib-new-pl-form">
+        <div class="field">
+          <label>Playlist Name</label>
+          <input class="input" name="name" placeholder="e.g. Quantum UI Inspiration" required />
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">Create Playlist</button>
+      </form>
+      `,
+      {
+        onMount: (panel, close) => {
+          panel.querySelector('#lib-new-pl-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const name = new FormData(e.target).get('name');
+            try {
+              await api('/api/playlists', { method: 'POST', body: JSON.stringify({ name }) });
+              close();
+              showToast(`Playlist "${name}" created!`, 'success');
+              renderLibraryView(container, 'library');
+            } catch (err) {
+              showToast(err.message, 'error');
+            }
+          });
+        },
+      }
+    );
+  });
 }

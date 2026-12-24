@@ -39,9 +39,11 @@ export function mountProPlayer(container, video, { initialTime = 0, onTheaterTog
             <div class="player-btn-group">
               <button class="btn btn-sm" id="btn-speed" style="background:rgba(255,255,255,0.12); border:none; color:#fff; padding:4px 9px;" title="Playback Speed">1x</button>
               <button class="player-icon-btn" id="btn-loop" title="Loop Video">${icon('repeat', 16)}</button>
+              <button class="player-icon-btn" id="btn-snap" title="Capture Frame (PNG)">📸</button>
               <button class="player-icon-btn" id="btn-ambient" title="Toggle Cinema Ambilight" style="color:var(--accent-cyan);">${icon('sparkles', 16)}</button>
               <button class="player-icon-btn" id="btn-kbd" title="Keyboard Shortcuts (?)">${icon('keyboard', 16)}</button>
               <button class="player-icon-btn" id="btn-miniplayer" title="Miniplayer">${icon('pip', 17)}</button>
+              <button class="player-icon-btn" id="btn-native-pip" title="Picture-in-Picture">⧉</button>
               <button class="player-icon-btn" id="btn-theater" title="Theater Mode (T)">${icon('monitor', 17)}</button>
               <button class="player-icon-btn" id="btn-fullscreen" title="Fullscreen (F)">${icon('maximize', 17)}</button>
             </div>
@@ -66,9 +68,11 @@ export function mountProPlayer(container, video, { initialTime = 0, onTheaterTog
   const timeDisplay = container.querySelector('#time-display');
   const btnSpeed = container.querySelector('#btn-speed');
   const btnLoop = container.querySelector('#btn-loop');
+  const btnSnap = container.querySelector('#btn-snap');
   const btnAmbient = container.querySelector('#btn-ambient');
   const btnKbd = container.querySelector('#btn-kbd');
   const btnMini = container.querySelector('#btn-miniplayer');
+  const btnNativePip = container.querySelector('#btn-native-pip');
   const btnTheater = container.querySelector('#btn-theater');
   const btnFs = container.querySelector('#btn-fullscreen');
   const eqBars = container.querySelector('#eq-bars');
@@ -251,6 +255,29 @@ export function mountProPlayer(container, video, { initialTime = 0, onTheaterTog
   });
 
   btnKbd.addEventListener('click', showShortcutsModal);
+
+  btnSnap?.addEventListener('click', () => {
+    try {
+      const c = document.createElement('canvas');
+      c.width = videoEl.videoWidth || 640;
+      c.height = videoEl.videoHeight || 360;
+      c.getContext('2d').drawImage(videoEl, 0, 0, c.width, c.height);
+      const a = document.createElement('a');
+      a.href = c.toDataURL('image/png');
+      a.download = `sigrcmax_frame_${Math.floor(videoEl.currentTime || 0)}s.png`;
+      a.click();
+    } catch {
+      // ignore if video metadata not ready
+    }
+  });
+
+  btnNativePip?.addEventListener('click', () => {
+    if (document.pictureInPictureElement) {
+      document.exitPictureInPicture().catch(() => {});
+    } else if (videoEl.requestPictureInPicture) {
+      videoEl.requestPictureInPicture().catch(() => {});
+    }
+  });
 
   btnAmbient.addEventListener('click', () => {
     ambientEnabled = !ambientEnabled;

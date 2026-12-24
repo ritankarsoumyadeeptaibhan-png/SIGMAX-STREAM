@@ -124,6 +124,12 @@ export async function renderWatchView(container, videoId, queryParams = {}) {
 
             <button class="btn" id="btn-share">${icon('share', 16)} Share</button>
             <button class="btn" id="btn-save-playlist">${icon('bookmark', 16)} ${saved_playlists.length ? 'Saved' : 'Save'}</button>
+            <div style="display:inline-flex; gap:4px; background:var(--bg-chip); padding:3px 6px; border-radius:var(--radius-pill); border:1px solid var(--border-subtle);" title="Send Live Reaction">
+              <button type="button" class="icon-btn" data-live-rx="🔥" style="width:30px; height:30px; font-size:15px;">🔥</button>
+              <button type="button" class="icon-btn" data-live-rx="⚡" style="width:30px; height:30px; font-size:15px;">⚡</button>
+              <button type="button" class="icon-btn" data-live-rx="👏" style="width:30px; height:30px; font-size:15px;">👏</button>
+              <button type="button" class="icon-btn" data-live-rx="❤️" style="width:30px; height:30px; font-size:15px;">❤️</button>
+            </div>
             ${video.community_id ? `
               <button class="btn" style="border-color:rgba(6,182,212,0.4);" onclick="location.hash='#/community/${esc(video.community_id)}'">
                 ${icon('users', 16)} ${esc(video.community_name)}
@@ -307,6 +313,23 @@ export async function renderWatchView(container, videoId, queryParams = {}) {
   };
   likeBtn.addEventListener('click', () => handleReaction('like', likeBtn));
   dislikeBtn.addEventListener('click', () => handleReaction('dislike', dislikeBtn));
+
+  container.querySelectorAll('[data-live-rx]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      burstParticles(btn, '#06b6d4');
+      const stage = container.querySelector('.player-frame');
+      if (!stage) return;
+      const floater = document.createElement('div');
+      floater.textContent = btn.dataset.liveRx;
+      floater.style.cssText = `position:absolute; right:${18 + Math.random() * 60}px; bottom:56px; font-size:28px; pointer-events:none; z-index:9; transition:transform 1.1s cubic-bezier(0.22,1,0.36,1), opacity 1.1s ease;`;
+      stage.appendChild(floater);
+      requestAnimationFrame(() => {
+        floater.style.transform = `translateY(-140px) scale(1.4) rotate(${(Math.random() - 0.5) * 26}deg)`;
+        floater.style.opacity = '0';
+      });
+      setTimeout(() => floater.remove(), 1150);
+    });
+  });
 
   // Subscribe + Bell
   const subBtn = container.querySelector('#btn-subscribe');

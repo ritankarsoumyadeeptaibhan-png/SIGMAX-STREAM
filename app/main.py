@@ -1308,6 +1308,15 @@ def studio_overview(user: Dict[str, Any] = Depends(require_user)):
     return {"channels": channels, "videos": videos, "totals": totals}
 
 
+@app.delete("/api/library/history")
+def clear_watch_history(user: Dict[str, Any] = Depends(require_user)):
+    conn = get_connection()
+    conn.execute("DELETE FROM watch_history WHERE user_id = ?", (user["id"],))
+    conn.commit()
+    conn.close()
+    return {"ok": True}
+
+
 @app.get("/api/library")
 def get_library(user: Dict[str, Any] = Depends(require_user)):
     conn = get_connection()
