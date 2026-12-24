@@ -173,6 +173,11 @@ function renderShell() {
         `
             : ''
         }
+
+        <div class="sidebar-footer nav-sub-section">
+          <div class="mono" style="font-size:10px; letter-spacing:0.08em; color:var(--accent-cyan); font-weight:700;">SIGRCMAX OS 4.0</div>
+          <div class="muted" style="font-size:11px; margin-top:3px;">Created by Ritankar Chakraborty</div>
+        </div>
       </aside>
 
       <main class="main-content" id="view-host"></main>
@@ -380,17 +385,19 @@ function bindShellEvents() {
       navigate('#/');
     });
   });
-
-  document.addEventListener('click', () => {
-    const np = document.getElementById('notif-popover');
-    const ap = document.getElementById('account-popover');
-    if (np) np.innerHTML = '';
-    if (ap) ap.innerHTML = '';
-    document.querySelectorAll('.card-action-menu').forEach((m) => m.remove());
-    sugBox.classList.remove('open');
-    activeDropdown = null;
-  });
 }
+
+// Register global dismiss listener once so re-renders never stack listeners
+document.addEventListener('click', () => {
+  const np = document.getElementById('notif-popover');
+  const ap = document.getElementById('account-popover');
+  const sb = document.getElementById('search-suggestions');
+  if (np) np.innerHTML = '';
+  if (ap) ap.innerHTML = '';
+  document.querySelectorAll('.card-action-menu').forEach((m) => m.remove());
+  sb?.classList.remove('open');
+  activeDropdown = null;
+});
 
 async function routeView() {
   const host = document.getElementById('view-host');
@@ -400,32 +407,44 @@ async function routeView() {
 
   if (base !== 'watch') cleanupWatchPlayer();
 
-  if (!base) {
-    await renderHomeView(host);
-  } else if (base === 'watch' && segments[1]) {
-    await renderWatchView(host, segments[1], query);
-  } else if (base === 'shorts') {
-    await renderShortsView(host, query);
-  } else if (base === 'channels') {
-    await renderChannelsDirectory(host);
-  } else if (base === 'channel' && segments[1]) {
-    await renderChannelPage(host, decodeURIComponent(segments[1]));
-  } else if (base === 'studio') {
-    await renderStudioView(host);
-  } else if (base === 'communities') {
-    await renderCommunitiesView(host);
-  } else if (base === 'community' && segments[1]) {
-    await renderCommunityDetailView(host, segments[1]);
-  } else if (base === 'moderation') {
-    await renderModerationView(host);
-  } else if (base === 'admin') {
-    await renderAdminCouncilView(host);
-  } else if (base === 'subscriptions') {
-    await renderSubscriptionsView(host);
-  } else if (base === 'history' || base === 'liked' || base === 'library') {
-    await renderLibraryView(host, base);
-  } else {
-    await renderHomeView(host);
+  try {
+    if (!base) {
+      await renderHomeView(host);
+    } else if (base === 'watch' && segments[1]) {
+      await renderWatchView(host, segments[1], query);
+    } else if (base === 'shorts') {
+      await renderShortsView(host, query);
+    } else if (base === 'channels') {
+      await renderChannelsDirectory(host);
+    } else if (base === 'channel' && segments[1]) {
+      await renderChannelPage(host, decodeURIComponent(segments[1]));
+    } else if (base === 'studio') {
+      await renderStudioView(host);
+    } else if (base === 'communities') {
+      await renderCommunitiesView(host);
+    } else if (base === 'community' && segments[1]) {
+      await renderCommunityDetailView(host, segments[1]);
+    } else if (base === 'moderation') {
+      await renderModerationView(host);
+    } else if (base === 'admin') {
+      await renderAdminCouncilView(host);
+    } else if (base === 'subscriptions') {
+      await renderSubscriptionsView(host);
+    } else if (base === 'history' || base === 'liked' || base === 'library') {
+      await renderLibraryView(host, base);
+    } else {
+      await renderHomeView(host);
+    }
+  } catch (err) {
+    host.innerHTML = `
+      <div class="glass-card animate-page" style="padding:48px 24px; text-align:center; max-width:520px; margin:40px auto;">
+        <div style="color:var(--accent-rose); margin-bottom:12px;">${icon('alert', 40)}</div>
+        <h2 style="margin:0 0 8px; font-family:var(--font-display);">Unable to load view</h2>
+        <p class="muted" style="margin:0 0 18px; font-size:14px;">${esc(err?.message || 'A network error occurred.')}</p>
+        <button class="btn btn-primary" id="btn-retry-route">Retry</button>
+      </div>
+    `;
+    host.querySelector('#btn-retry-route')?.addEventListener('click', () => routeView());
   }
 }
 

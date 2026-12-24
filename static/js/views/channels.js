@@ -150,7 +150,7 @@ export async function renderChannelPage(container, handleOrId) {
     if (activeTab === 'videos') {
       body.innerHTML = stdVideos.length
         ? `<div class="video-grid">${stdVideos.map(renderVideoCard).join('')}</div>`
-        : `<div class="glass-card" style="padding:36px; text-align:center;" class="muted">No approved videos published on this channel yet.</div>`;
+        : `<div class="glass-card muted" style="padding:36px; text-align:center;">No approved videos published on this channel yet.</div>`;
       bindVideoCardInteractions(body);
     } else if (activeTab === 'shorts') {
       body.innerHTML = clipVideos.length
@@ -167,7 +167,7 @@ export async function renderChannelPage(container, handleOrId) {
             `
             )
             .join('')}</div>`
-        : `<div class="glass-card" style="padding:36px; text-align:center;" class="muted">No SigmaClips on this channel yet.</div>`;
+        : `<div class="glass-card muted" style="padding:36px; text-align:center;">No SigmaClips on this channel yet.</div>`;
     } else if (activeTab === 'communities') {
       body.innerHTML = communities.length
         ? `<div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(280px, 1fr)); gap:16px;">
@@ -188,7 +188,7 @@ export async function renderChannelPage(container, handleOrId) {
               )
               .join('')}
           </div>`
-        : `<div class="glass-card" style="padding:36px; text-align:center;" class="muted">This channel hasn't joined any Communities yet.</div>`;
+        : `<div class="glass-card muted" style="padding:36px; text-align:center;">This channel hasn't joined any Communities yet.</div>`;
     } else {
       body.innerHTML = `
         <div class="glass-card" style="padding:22px; max-width:720px;">

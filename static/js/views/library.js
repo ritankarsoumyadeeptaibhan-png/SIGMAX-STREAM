@@ -30,7 +30,7 @@ export async function renderSubscriptionsView(container) {
       ${
         videos.length
           ? `<div class="video-grid" id="sub-grid">${videos.map(renderVideoCard).join('')}</div>`
-          : `<div class="glass-card" style="padding:42px; text-align:center;" class="muted">You haven't subscribed to any channels with uploads yet. Explore Channels!</div>`
+          : `<div class="glass-card muted" style="padding:42px; text-align:center;">You haven't subscribed to any channels with uploads yet. Explore Channels!</div>`
       }
     </div>
   `;
@@ -57,7 +57,7 @@ export async function renderLibraryView(container, mode = 'library') {
     container.innerHTML = `
       <div class="animate-page">
         <h1 style="margin:0 0 18px; font-family:var(--font-display); font-size:24px;">${icon('history', 22)} Watch History</h1>
-        ${lib.history.length ? `<div class="video-grid" id="hist-grid">${lib.history.map(renderVideoCard).join('')}</div>` : `<div class="glass-card" style="padding:36px; text-align:center;" class="muted">Your watch history is empty. Watch any video to record progress!</div>`}
+        ${lib.history.length ? `<div class="video-grid" id="hist-grid">${lib.history.map(renderVideoCard).join('')}</div>` : `<div class="glass-card muted" style="padding:36px; text-align:center;">Your watch history is empty. Watch any video to record progress!</div>`}
       </div>
     `;
     bindVideoCardInteractions(container.querySelector('#hist-grid'));
@@ -68,7 +68,7 @@ export async function renderLibraryView(container, mode = 'library') {
     container.innerHTML = `
       <div class="animate-page">
         <h1 style="margin:0 0 18px; font-family:var(--font-display); font-size:24px;">${icon('thumbsUp', 22)} Liked Videos</h1>
-        ${lib.liked.length ? `<div class="video-grid" id="liked-grid">${lib.liked.map(renderVideoCard).join('')}</div>` : `<div class="glass-card" style="padding:36px; text-align:center;" class="muted">No liked videos yet.</div>`}
+        ${lib.liked.length ? `<div class="video-grid" id="liked-grid">${lib.liked.map(renderVideoCard).join('')}</div>` : `<div class="glass-card muted" style="padding:36px; text-align:center;">No liked videos yet.</div>`}
       </div>
     `;
     bindVideoCardInteractions(container.querySelector('#liked-grid'));
@@ -83,7 +83,7 @@ export async function renderLibraryView(container, mode = 'library') {
           (pl) => `
           <section style="margin-bottom:28px;">
             <h2 style="margin:0 0 12px; font-size:18px; font-family:var(--font-display);">${esc(pl.name)} <span class="muted">(${pl.videos.length})</span></h2>
-            ${pl.videos.length ? `<div class="video-grid">${pl.videos.map(renderVideoCard).join('')}</div>` : `<div class="glass-card" style="padding:24px;" class="muted">Empty playlist. Click the clock or Save button on any video to add it here.</div>`}
+            ${pl.videos.length ? `<div class="video-grid">${pl.videos.map(renderVideoCard).join('')}</div>` : `<div class="glass-card muted" style="padding:24px;">Empty playlist. Click the clock or Save button on any video to add it here.</div>`}
           </section>
         `
         )

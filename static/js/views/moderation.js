@@ -21,7 +21,7 @@ export async function renderModerationView(container) {
         <p class="muted" style="margin:0 0 18px; line-height:1.55;">
           Only the <strong>Head of the App</strong> and <strong>Selected Content Creator Moderators / Administrators</strong> appointed by the Head Admin can inspect and approve uploaded videos before they go public.
         </p>
-        <p class="muted" style="font-size:13px;">Tip: Open the account menu in the top-right to switch to <strong>SIGRCMAX Founder (Head)</strong> or <strong>Nova Vance (Moderator)</strong>.</p>
+        <p class="muted" style="font-size:13px;">Sign in with an account holding <strong>Head Admin</strong>, <strong>Admin</strong>, or <strong>Moderator</strong> privileges (or sign up with a verified role access code).</p>
       </div>
     `;
     return;
@@ -92,7 +92,7 @@ export async function renderModerationView(container) {
             .join('')}
         </div>
 
-        <div style="display:grid; grid-template-columns:340px minmax(0, 1fr); gap:18px; align-items:start;">
+        <div class="mod-workbench-grid">
           <!-- Queue List -->
           <div class="glass-card" style="padding:12px; display:flex; flex-direction:column; gap:8px; max-height:70vh; overflow-y:auto;">
             ${

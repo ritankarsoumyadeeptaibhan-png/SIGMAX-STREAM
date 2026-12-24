@@ -125,6 +125,13 @@ export function openModal(html, { wide = false, onMount = null } = {}) {
   if (typeof onMount === 'function') onMount(root.querySelector('.modal-panel'), close);
 }
 
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    const root = document.getElementById('modal-root');
+    if (root && root.classList.contains('open')) closeModal();
+  }
+});
+
 export function closeModal() {
   const root = document.getElementById('modal-root');
   if (!root) return;

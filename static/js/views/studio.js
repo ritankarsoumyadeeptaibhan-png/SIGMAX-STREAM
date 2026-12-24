@@ -82,7 +82,7 @@ export async function renderStudioView(container) {
         </div>
       </div>
 
-      <div style="display:grid; grid-template-columns:minmax(0, 1.1fr) minmax(0, 1fr); gap:22px; align-items:start;">
+      <div class="two-col-studio">
         <!-- Upload & Studio Recorder Panel -->
         <section class="glass-card" style="padding:22px;">
           <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:14px;">
@@ -353,9 +353,13 @@ export async function renderStudioView(container) {
   // Resubmit or Delete handlers
   container.querySelectorAll('[data-del-video]').forEach((btn) => {
     btn.addEventListener('click', async () => {
-      await api(`/api/videos/${btn.dataset.delVideo}`, { method: 'DELETE' });
-      showToast('Video deleted', 'info');
-      renderStudioView(container);
+      try {
+        await api(`/api/videos/${btn.dataset.delVideo}`, { method: 'DELETE' });
+        showToast('Video deleted', 'info');
+        renderStudioView(container);
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
     });
   });
 
@@ -379,10 +383,14 @@ export async function renderStudioView(container) {
           onMount: (panel, close) => {
             panel.querySelector('#resubmit-form').addEventListener('submit', async (e) => {
               e.preventDefault();
-              await uploadWithProgress(`/api/videos/${vid.id}/resubmit`, new FormData(e.target));
-              close();
-              showToast('Resubmitted to Moderator Queue!', 'success');
-              renderStudioView(container);
+              try {
+                await uploadWithProgress(`/api/videos/${vid.id}/resubmit`, new FormData(e.target));
+                close();
+                showToast('Resubmitted to Moderator Queue!', 'success');
+                renderStudioView(container);
+              } catch (err) {
+                showToast(err.message, 'error');
+              }
             });
           },
         }

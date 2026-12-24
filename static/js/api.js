@@ -9,6 +9,37 @@ export function setToken(token) {
   else localStorage.removeItem(TOKEN_KEY);
 }
 
+export function extractErrorMessage(payload, fallback = 'Something went wrong. Please try again.') {
+  if (!payload) return fallback;
+  if (typeof payload === 'string') return payload.trim() || fallback;
+
+  const detail = payload.detail ?? payload.message ?? payload.error;
+  if (typeof detail === 'string') return detail.trim() || fallback;
+
+  if (Array.isArray(detail) && detail.length > 0) {
+    const messages = detail
+      .map((item) => {
+        if (typeof item === 'string') return item;
+        if (item && typeof item === 'object') {
+          const field = Array.isArray(item.loc)
+            ? item.loc.filter((part) => part !== 'body' && part !== 'query').join('.')
+            : '';
+          const msg = item.msg || item.message || JSON.stringify(item);
+          return field ? `${field}: ${msg}` : msg;
+        }
+        return String(item);
+      })
+      .filter(Boolean);
+    if (messages.length) return messages.join(' • ');
+  }
+
+  if (detail && typeof detail === 'object') {
+    return detail.msg || detail.message || JSON.stringify(detail);
+  }
+
+  return fallback;
+}
+
 export async function api(path, options = {}) {
   const headers = new Headers(options.headers || {});
   const token = getToken();
@@ -18,22 +49,48 @@ export async function api(path, options = {}) {
     headers.set('Content-Type', 'application/json');
   }
 
-  const res = await fetch(path, {
-    ...options,
-    headers,
-  });
+  let res;
+  try {
+    res = await fetch(path, {
+      ...options,
+      headers,
+    });
+  } catch {
+    throw new Error('Network error: Unable to reach SIGRCMAX Stream server.');
+  }
 
-  let data = {};
+  let data = null;
+  let textFallback = '';
   const contentType = res.headers.get('content-type') || '';
   if (contentType.includes('application/json')) {
-    data = await res.json();
+    try {
+      data = await res.json();
+    } catch {
+      data = null;
+    }
+  } else {
+    try {
+      textFallback = await res.text();
+    } catch {
+      textFallback = '';
+    }
   }
+
   if (!res.ok) {
-    const err = new Error(data.detail || `Request failed (${res.status})`);
+    const msg = extractErrorMessage(
+      data,
+      res.status >= 500
+        ? `Server error (${res.status}). If Render is waking up, wait a few seconds and retry.`
+        : textFallback && textFallback.length < 180
+          ? textFallback
+          : `Request failed (${res.status})`
+    );
+    const err = new Error(msg);
     err.status = res.status;
+    err.payload = data;
     throw err;
   }
-  return data;
+  return data || {};
 }
 
 export function uploadWithProgress(url, formData, onProgress) {
@@ -49,12 +106,25 @@ export function uploadWithProgress(url, formData, onProgress) {
       }
     };
     xhr.onload = () => {
+      let json = null;
       try {
-        const json = JSON.parse(xhr.responseText || '{}');
-        if (xhr.status >= 200 && xhr.status < 300) resolve(json);
-        else reject(new Error(json.detail || `Upload failed (${xhr.status})`));
+        json = JSON.parse(xhr.responseText || '{}');
       } catch {
-        reject(new Error(`Upload failed (${xhr.status})`));
+        json = null;
+      }
+      if (xhr.status >= 200 && xhr.status < 300) {
+        resolve(json || {});
+      } else {
+        reject(
+          new Error(
+            extractErrorMessage(
+              json,
+              xhr.status >= 500
+                ? `Server error (${xhr.status}) during upload.`
+                : `Upload failed (${xhr.status})`
+            )
+          )
+        );
       }
     };
     xhr.onerror = () => reject(new Error('Network error during upload'));

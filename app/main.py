@@ -1,7 +1,9 @@
 import json
 import mimetypes
 import os
+import re
 import secrets
+import sqlite3
 import time
 import uuid
 from contextlib import asynccontextmanager
@@ -89,10 +91,10 @@ app.add_middleware(
 
 # ---------- Pydantic Schemas ----------
 class RegisterIn(BaseModel):
-    username: str = Field(min_length=2, max_length=32)
-    email: str = Field(min_length=4, max_length=120)
-    display_name: str = Field(min_length=2, max_length=60)
-    password: str = Field(min_length=4, max_length=128)
+    username: str = ""
+    email: str = ""
+    display_name: str = ""
+    password: str = ""
     role_code: str = ""
     bio: str = ""
 
@@ -298,62 +300,100 @@ def _resolve_signup_role(password: str, role_code: str) -> tuple[str, Dict[str, 
 # ---------- Auth Endpoints ----------
 @app.post("/api/auth/register")
 def register(payload: RegisterIn):
-    conn = get_connection()
-    username = payload.username.strip().lower().lstrip("@")
+    display_name = payload.display_name.strip()
+    raw_user = payload.username.strip().lower().lstrip("@")
+    username = re.sub(r"[^a-z0-9_.-]+", "_", raw_user).strip("._-")
     email = payload.email.strip().lower()
+    password = payload.password
 
-    exists = conn.execute(
-        "SELECT id FROM users WHERE username = ? OR email = ?", (username, email)
-    ).fetchone()
-    if exists:
-        conn.close()
-        raise HTTPException(status_code=400, detail="Username or email already exists.")
+    if len(display_name) < 2:
+        raise HTTPException(status_code=400, detail="Display name must be at least 2 characters.")
+    if len(username) < 2 or len(username) > 32:
+        raise HTTPException(status_code=400, detail="Username must be between 2 and 32 characters (letters, numbers, _ . -).")
+    if not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", email):
+        raise HTTPException(status_code=400, detail="Please enter a valid email address.")
+    if len(password) < 4:
+        raise HTTPException(status_code=400, detail="Password must be at least 4 characters.")
 
-    assigned_role, mod_perms = _resolve_signup_role(payload.password, payload.role_code)
+    conn = get_connection()
+    try:
+        exists = conn.execute(
+            "SELECT username, email FROM users WHERE lower(username) = ? OR lower(email) = ?",
+            (username, email),
+        ).fetchone()
+        if exists:
+            if exists["username"].lower() == username:
+                raise HTTPException(status_code=400, detail=f"Username '@{username}' is already taken. Try another one.")
+            raise HTTPException(status_code=400, detail="An account with this email already exists. Try signing in instead.")
 
-    uid = f"u_{uuid.uuid4().hex[:12]}"
-    av_url = generate_avatar_png(
-        f"{uid}.png", initials_from_name(payload.display_name), "#06b6d4", "#8b5cf6"
-    )
-    now = time.time()
-    conn.execute(
-        """
-        INSERT INTO users (
-            id, username, email, display_name, password_hash, avatar_url,
-            role, mod_permissions, bio, created_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-        """,
-        (
-            uid,
-            username,
-            email,
-            payload.display_name.strip(),
-            hash_password(payload.password),
-            av_url,
-            assigned_role,
-            json.dumps(mod_perms),
-            payload.bio.strip(),
-            now,
-        ),
-    )
-    conn.execute(
-        "INSERT INTO playlists (id, user_id, name, is_watch_later, created_at) VALUES (?, ?, 'Watch Later', 1, ?)",
-        (f"wl_{uid}", uid, now),
-    )
-    if assigned_role != "creator" or mod_perms.get("verified_creator"):
-        role_title = "App Creator (Head Admin)" if assigned_role == "head_admin" else assigned_role.replace("_", " ").title()
-        create_notification(
-            conn,
-            uid,
-            "role",
-            f"Access Verified: {role_title}",
-            "Your account was registered with elevated SIGRCMAX Stream privileges.",
-            "#/moderation" if assigned_role in ("head_admin", "admin", "moderator") else "#/studio",
+        assigned_role, mod_perms = _resolve_signup_role(password, payload.role_code)
+
+        uid = f"u_{uuid.uuid4().hex[:12]}"
+        try:
+            av_url = generate_avatar_png(
+                f"{uid}.png", initials_from_name(display_name), "#06b6d4", "#8b5cf6"
+            )
+        except Exception:
+            av_url = "/media/avatars/u_head.png"
+
+        now = time.time()
+        conn.execute(
+            """
+            INSERT INTO users (
+                id, username, email, display_name, password_hash, avatar_url,
+                role, mod_permissions, bio, created_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                uid,
+                username,
+                email,
+                display_name,
+                hash_password(password),
+                av_url,
+                assigned_role,
+                json.dumps(mod_perms),
+                payload.bio.strip(),
+                now,
+            ),
         )
-        log_moderation_action(conn, uid, "ROLE_CODE_SIGNUP", "user", uid, f"Registered as {assigned_role} via verified access code")
-    conn.commit()
-    bundle = build_user_bundle(conn, uid)
-    conn.close()
+        conn.execute(
+            "INSERT INTO playlists (id, user_id, name, is_watch_later, created_at) VALUES (?, ?, 'Watch Later', 1, ?)",
+            (f"wl_{uid}", uid, now),
+        )
+        if assigned_role != "creator" or mod_perms.get("verified_creator"):
+            role_title = (
+                "App Creator (Head Admin)"
+                if assigned_role == "head_admin"
+                else "Verified Creator"
+                if assigned_role == "creator"
+                else assigned_role.replace("_", " ").title()
+            )
+            create_notification(
+                conn,
+                uid,
+                "role",
+                f"Access Verified: {role_title}",
+                "Your account was registered with elevated SIGRCMAX Stream privileges.",
+                "#/moderation" if assigned_role in ("head_admin", "admin", "moderator") else "#/studio",
+            )
+            log_moderation_action(
+                conn,
+                uid,
+                "ROLE_CODE_SIGNUP",
+                "user",
+                uid,
+                f"Registered as {assigned_role} via verified access code",
+            )
+        conn.commit()
+        bundle = build_user_bundle(conn, uid)
+    except HTTPException:
+        raise
+    except sqlite3.IntegrityError:
+        raise HTTPException(status_code=400, detail="Username or email already exists.")
+    finally:
+        conn.close()
+
     token = create_session(uid)
     return {"token": token, **bundle}
 
@@ -469,28 +509,34 @@ async def create_channel(
         final_handle = f"{final_handle}_{uuid.uuid4().hex[:4]}"
 
     cid = f"ch_{uuid.uuid4().hex[:10]}"
-    if avatar_file and avatar_file.filename:
+    av_bytes = await avatar_file.read() if (avatar_file and avatar_file.filename) else b""
+    if av_bytes:
         ext = Path(avatar_file.filename).suffix.lower() or ".png"
         av_name = f"{cid}{ext}"
         with open(AVATARS_DIR / av_name, "wb") as f:
-            f.write(await avatar_file.read())
+            f.write(av_bytes)
         avatar_url = f"/media/avatars/{av_name}"
     else:
         avatar_url = generate_avatar_png(f"{cid}.png", initials_from_name(clean_name), accent_color, "#6366f1")
 
-    if banner_file and banner_file.filename:
+    bn_bytes = await banner_file.read() if (banner_file and banner_file.filename) else b""
+    if bn_bytes:
         ext = Path(banner_file.filename).suffix.lower() or ".png"
         bn_name = f"{cid}{ext}"
         with open(BANNERS_DIR / bn_name, "wb") as f:
-            f.write(await banner_file.read())
+            f.write(bn_bytes)
         banner_url = f"/media/banners/{bn_name}"
     else:
         banner_url = generate_banner_png(f"{cid}.png", clean_name.upper(), f"{final_handle} • {category}", accent_color, "#3b82f6")
 
-    try:
-        perms = json.loads(user.get("mod_permissions") or "{}")
-    except Exception:
-        perms = {}
+    raw_perms = user.get("mod_permissions")
+    if isinstance(raw_perms, dict):
+        perms = raw_perms
+    else:
+        try:
+            perms = json.loads(raw_perms or "{}")
+        except Exception:
+            perms = {}
     auto_verified = 1 if (user.get("role") == "head_admin" or perms.get("verified_creator")) else 0
     auto_official = 1 if user.get("role") == "head_admin" else 0
 

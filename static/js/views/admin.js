@@ -9,7 +9,7 @@ export async function renderAdminCouncilView(container) {
       <div class="glass-card animate-page" style="padding:48px 24px; text-align:center; max-width:580px; margin:36px auto;">
         <div style="color:var(--accent-violet); margin-bottom:12px;">${icon('crown', 46)}</div>
         <h2 style="margin:0 0 8px;">Head Admin Council (Restricted)</h2>
-        <p class="muted" style="line-height:1.55;">Only <strong>The Head of This App (SIGRCMAX Founder)</strong> can select and appoint Content Creators &amp; Administrators to the Moderation Team.</p>
+        <p class="muted" style="line-height:1.55;">Only <strong>The Head of This App (Ritankar Chakraborty)</strong> can select and appoint Content Creators &amp; Administrators to the Moderation Team.</p>
       </div>
     `;
     return;
