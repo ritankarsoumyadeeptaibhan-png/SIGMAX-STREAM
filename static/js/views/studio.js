@@ -18,7 +18,7 @@ export async function renderStudioView(container) {
     container.innerHTML = `
       <div class="glass-card animate-page" style="padding:48px 24px; text-align:center; max-width:560px; margin:36px auto;">
         <div style="color:var(--accent-cyan); margin-bottom:12px;">${icon('video', 42)}</div>
-        <h2 style="margin:0 0 8px;">SIGRCMAX Creator Studio</h2>
+        <h2 style="margin:0 0 8px;">SIGMAX Creator Studio</h2>
         <p class="muted" style="margin:0 0 20px;">Sign in or create an account to launch channels, upload videos, and track Moderator approval status.</p>
         <button class="btn btn-primary" id="studio-signin-btn">Sign In / Create Account</button>
       </div>
@@ -37,7 +37,7 @@ export async function renderStudioView(container) {
       <div class="glass-card animate-page" style="padding:48px 24px; text-align:center; max-width:560px; margin:36px auto;">
         <div style="color:var(--accent-cyan); margin-bottom:12px;">${icon('tv', 42)}</div>
         <h2 style="margin:0 0 8px;">Create Your First Channel</h2>
-        <p class="muted" style="margin:0 0 20px;">You need at least one real channel before uploading content to SIGRCMAX Stream.</p>
+        <p class="muted" style="margin:0 0 20px;">You need at least one real channel before uploading content to SIGMAX Stream.</p>
         <button class="btn btn-primary" id="studio-first-ch">${icon('plus', 16)} Create Channel</button>
       </div>
     `;
@@ -57,7 +57,7 @@ export async function renderStudioView(container) {
     <div class="animate-page">
       <div style="display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap; margin-bottom:20px;">
         <div>
-          <h1 style="margin:0 0 4px; font-family:var(--font-display); font-size:24px;">SIGRCMAX Creator Studio</h1>
+          <h1 style="margin:0 0 4px; font-family:var(--font-display); font-size:24px;">SIGMAX Creator Studio</h1>
           <p class="muted" style="margin:0; font-size:14px;">Every uploaded video is securely held in the <strong>Moderator Queue</strong> until approved by the Head Admin or selected Moderator Team.</p>
         </div>
         <button class="btn" id="studio-new-channel">${icon('plus', 16)} New Channel</button>
@@ -119,7 +119,7 @@ export async function renderStudioView(container) {
                 <label>Category</label>
                 <select class="select" name="category">
                   <option>Technology</option>
-                  <option>SIGRCMAX OS</option>
+                  <option>SIGMAX OS</option>
                   <option>AI &amp; Science</option>
                   <option>Cinema</option>
                   <option>Music &amp; Audio</option>
@@ -142,7 +142,7 @@ export async function renderStudioView(container) {
             <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
               <div class="field">
                 <label>Tags (comma separated)</label>
-                <input class="input" name="tags" placeholder="SIGRCMAX, Design, 4K" />
+                <input class="input" name="tags" placeholder="SIGMAX, Design, 4K" />
               </div>
               <div class="field">
                 <label>Chapters (JSON or leave default)</label>
@@ -169,7 +169,7 @@ export async function renderStudioView(container) {
 
             <div id="upload-progress-wrap" style="display:none; margin-bottom:14px;">
               <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:5px;">
-                <span>Uploading to SIGRCMAX Moderation Vault...</span>
+                <span>Uploading to SIGMAX Moderation Vault...</span>
                 <span class="mono" id="upload-pct">0%</span>
               </div>
               <div style="height:6px; border-radius:99px; background:var(--bg-chip); overflow:hidden;">
@@ -263,7 +263,7 @@ export async function renderStudioView(container) {
 
       rec.start();
       const start = performance.now();
-      const titleGuess = container.querySelector('input[name="title"]').value || 'SIGRCMAX STUDIO';
+      const titleGuess = container.querySelector('input[name="title"]').value || 'SIGMAX STUDIO';
 
       const drawFrame = () => {
         const elapsed = (performance.now() - start) / 1000;
@@ -288,7 +288,7 @@ export async function renderStudioView(container) {
         ctx.fillText(titleGuess.slice(0, 30), 36, 175);
         ctx.fillStyle = '#67e8f9';
         ctx.font = '16px monospace';
-        ctx.fillText(`SIGRCMAX STUDIO CAPTURE • ${elapsed.toFixed(1)}s`, 36, 212);
+        ctx.fillText(`SIGMAX STUDIO CAPTURE • ${elapsed.toFixed(1)}s`, 36, 212);
 
         if (elapsed < 3.4) requestAnimationFrame(drawFrame);
         else rec.stop();
@@ -339,7 +339,7 @@ export async function renderStudioView(container) {
       burstParticles(submitBtn, '#f59e0b');
       showToast(
         res.requires_moderation
-          ? 'Uploaded! Waiting in SIGRCMAX Moderator Queue for approval.'
+          ? 'Uploaded! Waiting in SIGMAX Moderator Queue for approval.'
           : 'Uploaded & published live!',
         'success'
       );

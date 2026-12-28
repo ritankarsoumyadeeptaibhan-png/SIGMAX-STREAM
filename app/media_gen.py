@@ -193,7 +193,7 @@ def _render_motion_frame(
     max_chars = 22 if vertical else 38
     short_title = title if len(title) <= max_chars else title[: max_chars - 1] + "…"
     draw.text((26, h - (150 if vertical else 120)), short_title, fill=(255, 255, 255, 250), font=font_title)
-    draw.text((26, h - (116 if vertical else 86)), f"{channel_label}  •  SIGRCMAX STREAM", fill=(203, 213, 225, 230), font=font_sub)
+    draw.text((26, h - (116 if vertical else 86)), f"{channel_label}  •  SIGMAX STREAM", fill=(203, 213, 225, 230), font=font_sub)
 
     prog_w = int((w - 52) * progress_ratio)
     draw.rectangle((26, h - 18, w - 26, h - 14), fill=(255, 255, 255, 45))
@@ -354,7 +354,7 @@ def generate_motion_video_and_thumb(
 def inspect_video_and_generate_thumbnail(
     video_path: Path,
     thumb_out_path: Path,
-    fallback_title: str = "SIGRCMAX Upload",
+    fallback_title: str = "SIGMAX Upload",
 ) -> Tuple[float, str]:
     """Probe real duration & resolution via ffmpeg, and extract a crisp PNG frame if needed."""
     ffmpeg_exe = imageio_ffmpeg.get_ffmpeg_exe()

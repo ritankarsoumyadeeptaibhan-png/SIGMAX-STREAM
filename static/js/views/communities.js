@@ -93,7 +93,8 @@ export async function renderCommunitiesView(container) {
       ` : ''}
 
       <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(340px, 1fr)); gap:18px;">
-        ${communities
+        ${communities.length
+          ? communities
           .map(
             (com) => `
             <article class="glass-card" style="overflow:hidden; display:flex; flex-direction:column;">
@@ -132,7 +133,8 @@ export async function renderCommunitiesView(container) {
             </article>
           `
           )
-          .join('')}
+          .join('')
+          : `<div class="glass-card muted" style="grid-column:1 / -1; padding:48px 24px; text-align:center;">No communities yet. Create a channel and launch the first community!</div>`}
       </div>
     </div>
   `;
@@ -195,7 +197,7 @@ export async function renderCommunitiesView(container) {
           <div class="field">
             <label>Category</label>
             <select class="select" name="category">
-              <option>SIGRCMAX OS</option>
+              <option>SIGMAX OS</option>
               <option>Technology</option>
               <option>Cinema &amp; Audio</option>
               <option>AI &amp; Science</option>
@@ -211,7 +213,7 @@ export async function renderCommunitiesView(container) {
         </div>
         <div class="field"><label>Description</label><textarea class="textarea" name="description" placeholder="Describe this cross-channel community..."></textarea></div>
         <div class="field"><label>Community Charter / Rules</label><textarea class="textarea" name="rules" style="min-height:66px;">1. All partner channels join by explicit permission.
-2. Respect SIGRCMAX Moderation rules.</textarea></div>
+2. Respect SIGMAX Moderation rules.</textarea></div>
 
         ${otherChannels.length ? `
           <div class="field">

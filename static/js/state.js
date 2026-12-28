@@ -1,8 +1,8 @@
 import { api, getToken, setToken } from './api.js';
 
-const THEME_KEY = 'sigrcmax_stream_theme';
-const LAYOUT_KEY = 'sigrcmax_stream_layout';
-const AUTOPLAY_KEY = 'sigrcmax_stream_autoplay';
+const THEME_KEY = 'sigmax_stream_theme';
+const LAYOUT_KEY = 'sigmax_stream_layout';
+const AUTOPLAY_KEY = 'sigmax_stream_autoplay';
 
 export const state = {
   user: null,

@@ -8,7 +8,11 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-_default_data = Path(os.environ.get("SIGRCMAX_DATA_DIR", str(BASE_DIR / "data")))
+_default_data = Path(
+    os.environ.get("SIGMAX_DATA_DIR")
+    or os.environ.get("SIGRCMAX_DATA_DIR")
+    or str(BASE_DIR / "data")
+)
 
 def _resolve_writable_data_dir(preferred: Path) -> Path:
     try:
@@ -18,7 +22,7 @@ def _resolve_writable_data_dir(preferred: Path) -> Path:
         probe.unlink(missing_ok=True)
         return preferred
     except OSError:
-        fallback = Path("/tmp/sigrcmax_data")
+        fallback = Path("/tmp/sigmax_data")
         fallback.mkdir(parents=True, exist_ok=True)
         return fallback
 
@@ -32,7 +36,11 @@ BANNERS_DIR = UPLOADS_DIR / "banners"
 for d in (DATA_DIR, UPLOADS_DIR, VIDEOS_DIR, THUMBNAILS_DIR, AVATARS_DIR, BANNERS_DIR):
     d.mkdir(parents=True, exist_ok=True)
 
-DB_PATH = Path(os.environ.get("SIGRCMAX_DB_PATH", str(DATA_DIR / "sigrcmax_stream.db")))
+DB_PATH = Path(
+    os.environ.get("SIGMAX_DB_PATH")
+    or os.environ.get("SIGRCMAX_DB_PATH")
+    or str(DATA_DIR / "sigmax_stream.db")
+)
 
 
 def get_connection() -> sqlite3.Connection:

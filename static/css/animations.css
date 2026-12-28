@@ -126,13 +126,13 @@
 .quantum-orb {
   position: absolute;
   border-radius: 50%;
-  filter: blur(110px);
-  opacity: 0.24;
+  filter: blur(130px);
+  opacity: 0.12;
   will-change: transform;
 }
 
 html[data-theme="light"] .quantum-orb {
-  opacity: 0.2;
+  opacity: 0.09;
 }
 
 .orb-1 {
@@ -173,10 +173,10 @@ html[data-theme="light"] .quantum-orb {
   position: absolute;
   inset: 0;
   background-image:
-    linear-gradient(to right, rgba(148, 163, 184, 0.04) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(148, 163, 184, 0.04) 1px, transparent 1px);
-  background-size: 56px 56px;
-  mask-image: radial-gradient(ellipse at 50% 25%, black 35%, transparent 80%);
+    linear-gradient(to right, rgba(148, 163, 184, 0.025) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.025) 1px, transparent 1px);
+  background-size: 64px 64px;
+  mask-image: radial-gradient(ellipse at 50% 25%, black 30%, transparent 78%);
 }
 
 .animate-page {

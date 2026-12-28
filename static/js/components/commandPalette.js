@@ -31,7 +31,7 @@ export function openCommandPalette() {
     <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:12px;">
       <div style="display:flex; align-items:center; gap:8px;">
         <span style="color:var(--accent-cyan); display:inline-flex;">${icon('command', 18)}</span>
-        <strong style="font-family:var(--font-display); font-size:15px;">SIGRCMAX OS Launcher</strong>
+        <strong style="font-family:var(--font-display); font-size:15px;">SIGMAX Stream Launcher</strong>
       </div>
       <div style="display:flex; align-items:center; gap:6px;">
         <span class="kbd-chip">ESC</span>
@@ -47,7 +47,7 @@ export function openCommandPalette() {
     <div id="cmd-results" style="max-height:380px; overflow-y:auto; display:flex; flex-direction:column; gap:4px;"></div>
 
     <div style="margin-top:14px; padding-top:12px; border-top:1px solid var(--border-subtle); display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">
-      <span class="muted" style="font-size:11.5px;">SIGRCMAX OS 4.0 • Created by Ritankar Chakraborty</span>
+      <span class="muted" style="font-size:11.5px;">SIGMAX Stream • By Ritankar Chakraborty</span>
       ${!state.user ? `<button class="btn btn-sm btn-primary" id="cmd-open-auth">${icon('users', 13)} Sign In / Sign Up</button>` : `<span class="muted mono" style="font-size:11px;">Signed in as @${esc(state.user.username)}</span>`}
     </div>
     `,

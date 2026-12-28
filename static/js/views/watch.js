@@ -66,7 +66,7 @@ export async function renderWatchView(container, videoId, queryParams = {}) {
           <div class="glass-card" style="padding:12px 16px; margin-bottom:14px; border-color:rgba(245,158,11,0.45); display:flex; align-items:center; justify-content:space-between; gap:12px;">
             <div style="display:flex; align-items:center; gap:10px;">
               ${statusBadgeHtml(video.status)}
-              <span class="muted" style="font-size:13px;">Private preview — only visible to the uploader and SIGRCMAX Moderator Team until approved.</span>
+              <span class="muted" style="font-size:13px;">Private preview — only visible to the uploader and SIGMAX Moderator Team until approved.</span>
             </div>
             ${['head_admin', 'admin', 'moderator'].includes(state.user?.role) ? `<button class="btn btn-sm btn-primary" onclick="location.hash='#/moderation'">Review in Mod Hub</button>` : ''}
           </div>

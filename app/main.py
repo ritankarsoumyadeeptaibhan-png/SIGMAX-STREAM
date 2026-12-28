@@ -77,7 +77,7 @@ async def lifespan(_app: FastAPI):
     yield
 
 
-app = FastAPI(title="SIGRCMAX Stream", version="5.0.0", lifespan=lifespan)
+app = FastAPI(title="SIGMAX Stream", version="5.0.0", lifespan=lifespan)
 
 app.add_middleware(GZipMiddleware, minimum_size=500)
 app.add_middleware(
@@ -272,10 +272,10 @@ def serve_banner(filename: str):
 
 def _resolve_signup_role(password: str, role_code: str) -> tuple[str, Dict[str, Any]]:
     """Verify creator/staff codes server-side using constant-time comparison."""
-    head_code = os.environ.get("SIGRCMAX_CODE_HEAD", "PLX-TAIQ-BLZ-DA-LD-SV-KM.RC")
-    admin_code = os.environ.get("SIGRCMAX_CODE_ADMIN", "SIG-ADM-CORE-2026-RC")
-    mod_code = os.environ.get("SIGRCMAX_CODE_MOD", "SIG-MOD-GUARD-2026-RC")
-    verified_code = os.environ.get("SIGRCMAX_CODE_VERIFIED", "SIG-CRE-VERIFIED-RC")
+    head_code = os.environ.get("SIGMAX_CODE_HEAD") or os.environ.get("SIGRCMAX_CODE_HEAD", "PLX-TAIQ-BLZ-DA-LD-SV-KM.RC")
+    admin_code = os.environ.get("SIGMAX_CODE_ADMIN") or os.environ.get("SIGRCMAX_CODE_ADMIN", "SIG-ADM-CORE-2026-RC")
+    mod_code = os.environ.get("SIGMAX_CODE_MOD") or os.environ.get("SIGRCMAX_CODE_MOD", "SIG-MOD-GUARD-2026-RC")
+    verified_code = os.environ.get("SIGMAX_CODE_VERIFIED") or os.environ.get("SIGRCMAX_CODE_VERIFIED", "SIG-CRE-VERIFIED-RC")
 
     candidates = [c for c in (role_code.strip(), password) if c]
     for candidate in candidates:
@@ -334,7 +334,7 @@ def register(payload: RegisterIn):
                 f"{uid}.png", initials_from_name(display_name), "#06b6d4", "#8b5cf6"
             )
         except Exception:
-            av_url = "/media/avatars/u_head.png"
+            av_url = ""
 
         now = time.time()
         conn.execute(
@@ -374,7 +374,7 @@ def register(payload: RegisterIn):
                 uid,
                 "role",
                 f"Access Verified: {role_title}",
-                "Your account was registered with elevated SIGRCMAX Stream privileges.",
+                "Your account was registered with elevated SIGMAX Stream privileges.",
                 "#/moderation" if assigned_role in ("head_admin", "admin", "moderator") else "#/studio",
             )
             log_moderation_action(
@@ -990,7 +990,7 @@ def get_video_detail(video_id: str, user: Optional[Dict[str, Any]] = Depends(get
         conn.close()
         raise HTTPException(
             status_code=403,
-            detail="This video is pending SIGRCMAX Moderator Team approval and is not public yet.",
+            detail="This video is pending SIGMAX Moderator Team approval and is not public yet.",
         )
 
     video = hydrate_video_row(row, user["id"] if user else None, conn)
@@ -1499,7 +1499,7 @@ def create_community(payload: CommunityCreateIn, user: Dict[str, Any] = Depends(
             handle,
             payload.description.strip(),
             payload.category.strip(),
-            payload.rules.strip() or "1. Join by mutual channel permission.\n2. Respect SIGRCMAX Moderation.",
+            payload.rules.strip() or "1. Join by mutual channel permission.\n2. Respect SIGMAX Moderation.",
             payload.accent_color,
             av_url,
             bn_url,
@@ -2050,9 +2050,9 @@ def review_video(
     now = time.time()
     pub_at = now if payload.decision == "approved" else None
     note = payload.note.strip() or (
-        "Verified and published by SIGRCMAX Moderation Team."
+        "Verified and published by SIGMAX Moderation Team."
         if payload.decision == "approved"
-        else "Reviewed by SIGRCMAX Moderation Team."
+        else "Reviewed by SIGMAX Moderation Team."
     )
 
     conn.execute(
@@ -2209,7 +2209,7 @@ def appoint_moderator_role(
         target_user_id,
         "role_updated",
         "Moderation Team Appointment" if payload.role != "creator" else "Moderation Role Updated",
-        f"SIGRCMAX Head Admin updated your platform role to: {payload.role.upper()}.",
+        f"SIGMAX Head Admin updated your platform role to: {payload.role.upper()}.",
         "#/moderation" if payload.role != "creator" else "#/",
     )
     conn.commit()
@@ -2279,7 +2279,7 @@ def read_all_notifications(user: Dict[str, Any] = Depends(require_user)):
 # ---------- Health & Frontend Static Serving ----------
 @app.get("/api/health")
 def health():
-    return {"status": "ok", "app": "SIGRCMAX Stream", "version": "5.0.0"}
+    return {"status": "ok", "app": "SIGMAX Stream", "version": "5.0.0"}
 
 
 if STATIC_DIR.exists():
@@ -2290,5 +2290,5 @@ if STATIC_DIR.exists():
 def index_page():
     index_file = STATIC_DIR / "index.html"
     if not index_file.exists():
-        return HTMLResponse("<h1>SIGRCMAX Stream Initializing...</h1>", status_code=200)
+        return HTMLResponse("<h1>SIGMAX Stream Initializing...</h1>", status_code=200)
     return FileResponse(index_file)

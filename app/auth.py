@@ -87,6 +87,6 @@ def require_head_admin(user: Dict[str, Any] = Depends(require_user)) -> Dict[str
     if user.get("role") != "head_admin":
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Only the Head of SIGRCMAX Stream (Head Admin) can perform this action.",
+            detail="Only the Head of SIGMAX Stream (Head Admin) can perform this action.",
         )
     return user

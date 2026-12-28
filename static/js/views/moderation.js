@@ -17,7 +17,7 @@ export async function renderModerationView(container) {
     container.innerHTML = `
       <div class="glass-card animate-page" style="padding:48px 24px; text-align:center; max-width:580px; margin:36px auto;">
         <div style="color:var(--accent-amber); margin-bottom:12px;">${icon('shield', 44)}</div>
-        <h2 style="margin:0 0 8px;">SIGRCMAX Moderation Command Center</h2>
+        <h2 style="margin:0 0 8px;">SIGMAX Moderation Command Center</h2>
         <p class="muted" style="margin:0 0 18px; line-height:1.55;">
           Only the <strong>Head of the App</strong> and <strong>Selected Content Creator Moderators / Administrators</strong> appointed by the Head Admin can inspect and approve uploaded videos before they go public.
         </p>
@@ -174,7 +174,7 @@ export async function renderModerationView(container) {
             await refreshSession();
             showToast(
               decision === 'approved'
-                ? 'Video approved & published across SIGRCMAX Stream!'
+                ? 'Video approved & published across SIGMAX Stream!'
                 : `Decision saved: ${decision.replace('_', ' ')}`,
               decision === 'approved' ? 'success' : 'info'
             );

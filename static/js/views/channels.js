@@ -23,14 +23,14 @@ export async function renderChannelsDirectory(container) {
       <div style="display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap; margin-bottom:22px;">
         <div>
           <h1 style="margin:0 0 4px; font-family:var(--font-display); font-size:24px;">Creator Channels Directory</h1>
-          <p class="muted" style="margin:0; font-size:14px;">Real channels created on SIGRCMAX Stream. Subscribe, watch, or invite channels to collaborate in Communities.</p>
+          <p class="muted" style="margin:0; font-size:14px;">Real channels created on SIGMAX Stream. Subscribe, watch, or collaborate in Communities.</p>
         </div>
         <button class="btn btn-primary" id="dir-create-ch">${icon('plus', 16)} Create New Channel</button>
       </div>
 
       <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:18px;">
         <div class="chip-scroll" id="ch-cat-chips">
-          ${['All', 'SIGRCMAX OS', 'Technology', 'AI & Science', 'Cinema', 'Music & Audio', 'Design & 3D']
+          ${['All', 'SIGMAX OS', 'Technology', 'AI & Science', 'Cinema', 'Music & Audio', 'Design & 3D']
             .map((cat, idx) => `<button class="chip ${idx === 0 ? 'active' : ''}" data-ch-cat="${esc(cat)}">${esc(cat)}</button>`)
             .join('')}
         </div>
@@ -38,7 +38,8 @@ export async function renderChannelsDirectory(container) {
       </div>
 
       <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(310px, 1fr)); gap:16px;" id="channels-grid">
-        ${channels
+        ${channels.length
+          ? channels
           .map(
             (c) => `
           <div class="glass-card interactive reveal-card" style="overflow:hidden; display:flex; flex-direction:column;">
@@ -58,7 +59,7 @@ export async function renderChannelsDirectory(container) {
                 ${roleBadgeHtml(c.owner_role)}
               </div>
               <div class="muted mono" style="font-size:12px; margin:3px 0 8px;">${esc(c.handle)} • ${esc(c.category)}</div>
-              <p class="muted" style="font-size:13px; line-height:1.45; margin:0 0 14px; flex:1;">${esc(c.description || 'SIGRCMAX Stream creator channel.')}</p>
+              <p class="muted" style="font-size:13px; line-height:1.45; margin:0 0 14px; flex:1;">${esc(c.description || 'SIGMAX Stream creator channel.')}</p>
               <div style="display:flex; align-items:center; justify-content:space-between; border-top:1px solid var(--border-subtle); padding-top:12px;">
                 <span class="muted" style="font-size:12.5px;"><strong>${formatViews(c.subscriber_count)}</strong> subscribers • <strong>${c.video_count}</strong> videos</span>
                 <button class="btn btn-sm" data-open-ch="${esc(c.handle)}">Visit Channel</button>
@@ -67,7 +68,8 @@ export async function renderChannelsDirectory(container) {
           </div>
         `
           )
-          .join('')}
+          .join('')
+          : `<div class="glass-card muted" style="grid-column:1 / -1; padding:48px 24px; text-align:center;">No channels yet. Create the first channel on SIGMAX Stream!</div>`}
       </div>
     </div>
   `;

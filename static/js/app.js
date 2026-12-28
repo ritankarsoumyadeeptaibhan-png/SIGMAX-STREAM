@@ -43,34 +43,22 @@ function renderShell() {
         <button class="brand-btn" id="btn-brand-home">
           <span class="brand-logo">Σ</span>
           <span class="brand-text-wrap">
-            <span class="brand-name">SIGRCMAX <span class="hide-xs" style="color:var(--accent-cyan);">Stream</span></span>
-            <span class="brand-tag">OS Social Video Network</span>
+            <span class="brand-name">SIGMAX <span class="hide-xs" style="color:var(--accent-cyan);">Stream</span></span>
           </span>
         </button>
       </div>
 
       <div class="topbar-center">
         <form class="search-pill" id="global-search-form">
-          <input class="search-input" id="global-search-input" placeholder="Search videos, channels, communities... (Ctrl+K)" value="${esc(state.searchQuery)}" autocomplete="off" />
-          <button type="submit" class="search-submit-btn">${icon('search', 16)} <span class="hide-sm">Search</span></button>
+          <input class="search-input" id="global-search-input" placeholder="Search videos, channels..." value="${esc(state.searchQuery)}" autocomplete="off" />
+          <button type="button" class="kbd-chip hide-sm" id="btn-open-palette" title="Command Palette (Ctrl+K)" style="cursor:pointer; margin-right:6px;">Ctrl K</button>
+          <button type="submit" class="search-submit-btn">${icon('search', 16)}</button>
         </form>
         <div class="search-suggestions" id="search-suggestions"></div>
       </div>
 
       <div class="topbar-right">
-        <button class="dynamic-island" id="btn-dynamic-island" title="Open SIGRCMAX OS Launcher (Ctrl+K)">
-          <span class="island-dot ${isMod && state.pendingModCount ? 'warn' : ''}"></span>
-          <span class="island-label">${
-            state.miniplayer
-              ? `Playing: ${esc(state.miniplayer.video.title.slice(0, 18))}…`
-              : isMod && state.pendingModCount
-                ? `${state.pendingModCount} Pending Mod`
-                : 'SIGRCMAX OS 4.0'
-          }</span>
-          <span class="island-kbd">Ctrl K</span>
-        </button>
-
-        <button class="icon-btn" id="btn-theme-toggle" title="Toggle Dark / Frost Glass Theme">
+        <button class="icon-btn" id="btn-theme-toggle" title="Toggle Dark / Light Theme">
           ${state.theme === 'dark' ? icon('sun', 18) : icon('moon', 18)}
         </button>
 
@@ -175,8 +163,8 @@ function renderShell() {
         }
 
         <div class="sidebar-footer nav-sub-section">
-          <div class="mono" style="font-size:10px; letter-spacing:0.08em; color:var(--accent-cyan); font-weight:700;">SIGRCMAX OS 5.0 • FINAL</div>
-          <div class="muted" style="font-size:11px; margin-top:3px;">Created by Ritankar Chakraborty</div>
+          <div class="mono" style="font-size:10px; letter-spacing:0.08em; color:var(--accent-cyan); font-weight:700;">SIGMAX STREAM</div>
+          <div class="muted" style="font-size:11px; margin-top:3px;">By Ritankar Chakraborty</div>
         </div>
       </aside>
 
@@ -214,7 +202,7 @@ function bindShellEvents() {
     }
   });
 
-  document.getElementById('btn-dynamic-island')?.addEventListener('click', openCommandPalette);
+  document.getElementById('btn-open-palette')?.addEventListener('click', openCommandPalette);
   document.getElementById('btn-theme-toggle').addEventListener('click', toggleTheme);
   document.getElementById('btn-top-upload').addEventListener('click', () => navigate('#/studio'));
   document.getElementById('btn-top-mod')?.addEventListener('click', () => navigate('#/moderation'));

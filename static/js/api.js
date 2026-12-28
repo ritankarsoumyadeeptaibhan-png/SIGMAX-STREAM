@@ -1,4 +1,4 @@
-const TOKEN_KEY = 'sigrcmax_stream_token';
+const TOKEN_KEY = 'sigmax_stream_token';
 
 export function getToken() {
   return localStorage.getItem(TOKEN_KEY) || '';
@@ -56,7 +56,7 @@ export async function api(path, options = {}) {
       headers,
     });
   } catch {
-    throw new Error('Network error: Unable to reach SIGRCMAX Stream server.');
+    throw new Error('Network error: Unable to reach SIGMAX Stream server.');
   }
 
   let data = null;

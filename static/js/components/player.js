@@ -106,7 +106,7 @@ export function mountProPlayer(container, video, { initialTime = 0, onTheaterTog
   const showShortcutsModal = () => {
     openModal(`
       <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:14px;">
-        <h3 style="margin:0; font-family:var(--font-display);">SIGRCMAX Pro Player Shortcuts</h3>
+        <h3 style="margin:0; font-family:var(--font-display);">SIGMAX Player Shortcuts</h3>
         <button class="icon-btn" data-close-modal>${icon('x', 18)}</button>
       </div>
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
@@ -266,7 +266,7 @@ export function mountProPlayer(container, video, { initialTime = 0, onTheaterTog
       c.getContext('2d').drawImage(videoEl, 0, 0, c.width, c.height);
       const a = document.createElement('a');
       a.href = c.toDataURL('image/png');
-      a.download = `sigrcmax_frame_${Math.floor(videoEl.currentTime || 0)}s.png`;
+      a.download = `sigmax_frame_${Math.floor(videoEl.currentTime || 0)}s.png`;
       a.click();
       showToast('Frame captured and downloaded!', 'success');
     } catch {

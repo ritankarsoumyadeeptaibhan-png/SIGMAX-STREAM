@@ -1,1 +1,1 @@
-# SIGRCMAX Stream Package
+# SIGMAX Stream backend package

@@ -36,7 +36,7 @@ export function openAuthModal(defaultTab = 'login') {
       <div style="display:flex; align-items:center; gap:12px;">
         <div class="brand-logo" style="width:38px; height:38px; font-size:18px;">Σ</div>
         <div>
-          <h2 style="margin:0; font-size:19px; font-family:var(--font-display); letter-spacing:-0.02em;">SIGRCMAX Account Access</h2>
+          <h2 style="margin:0; font-size:19px; font-family:var(--font-display); letter-spacing:-0.02em;">SIGMAX Stream Account</h2>
           <div class="muted" style="font-size:12px;">Sign in or register • Created by Ritankar Chakraborty</div>
         </div>
       </div>
@@ -63,7 +63,7 @@ export function openAuthModal(defaultTab = 'login') {
             <button type="button" class="icon-btn" data-toggle-pw style="position:absolute; right:4px; width:32px; height:32px;" title="Show / Hide Password">${icon('eye', 16)}</button>
           </div>
         </div>
-        <button class="btn btn-primary" id="btn-login-submit" type="submit" style="width:100%; margin-top:6px; height:44px;">Sign In to SIGRCMAX Stream</button>
+        <button class="btn btn-primary" id="btn-login-submit" type="submit" style="width:100%; margin-top:6px; height:44px;">Sign In to SIGMAX Stream</button>
       </form>
 
       <form id="auth-register-form" novalidate style="display:${defaultTab === 'register' ? 'block' : 'none'};">
@@ -78,7 +78,7 @@ export function openAuthModal(defaultTab = 'login') {
           </div>
           <div class="field">
             <label>Email</label>
-            <input class="input" type="email" name="email" placeholder="you@sigrcmax.os" autocomplete="email" required />
+            <input class="input" type="email" name="email" placeholder="you@sigmax.stream" autocomplete="email" required />
           </div>
         </div>
         <div class="field">
@@ -220,7 +220,7 @@ export function openAuthModal(defaultTab = 'login') {
                   ${roleBadgeHtml(role) || `<span class="role-badge role-head_admin">${esc(roleLabel)}</span>`}
                 </div>
                 <p class="muted" style="font-size:13.5px; line-height:1.5; margin:0 0 20px;">
-                  Your SIGRCMAX Stream account is active and signed in. Launch your first channel now to upload videos, join communities, and publish.
+                  Your SIGMAX Stream account is active and signed in. Launch your first channel now to upload videos, join communities, and publish.
                 </p>
                 <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
                   <button type="button" class="btn btn-primary" id="welcome-create-ch">${icon('tv', 16)} Create Your Channel</button>
@@ -264,7 +264,7 @@ export function openCreateChannelModal(onCreated = null) {
         <span class="btn btn-primary btn-sm" style="pointer-events:none; padding:9px;">${icon('tv', 18)}</span>
         <div>
           <h2 style="margin:0; font-size:18px; font-family:var(--font-display);">Create a Real Channel</h2>
-          <div class="muted" style="font-size:12px;">Launch your creator identity on SIGRCMAX Stream</div>
+          <div class="muted" style="font-size:12px;">Launch your creator identity on SIGMAX Stream</div>
         </div>
       </div>
       <button class="icon-btn" data-close-modal>${icon('x', 18)}</button>
@@ -289,7 +289,7 @@ export function openCreateChannelModal(onCreated = null) {
           <label>Primary Category</label>
           <select class="select" name="category">
             <option>Technology</option>
-            <option>SIGRCMAX OS</option>
+            <option>SIGMAX OS</option>
             <option>AI &amp; Science</option>
             <option>Cinema</option>
             <option>Design &amp; 3D</option>
