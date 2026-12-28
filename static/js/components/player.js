@@ -1,7 +1,7 @@
 import { icon } from '../icons.js';
 import { api } from '../api.js';
 import { navigate, updateState } from '../state.js';
-import { esc, formatDuration, openModal } from '../ui.js';
+import { esc, formatDuration, openModal, showToast } from '../ui.js';
 
 export function mountProPlayer(container, video, { initialTime = 0, onTheaterToggle = null, onEnded = null } = {}) {
   const chapters = Array.isArray(video.chapters) ? video.chapters : [];
@@ -39,11 +39,12 @@ export function mountProPlayer(container, video, { initialTime = 0, onTheaterTog
             <div class="player-btn-group">
               <button class="btn btn-sm" id="btn-speed" style="background:rgba(255,255,255,0.12); border:none; color:#fff; padding:4px 9px;" title="Playback Speed">1x</button>
               <button class="player-icon-btn" id="btn-loop" title="Loop Video">${icon('repeat', 16)}</button>
-              <button class="player-icon-btn" id="btn-snap" title="Capture Frame (PNG)">📸</button>
+              <button class="player-icon-btn" id="btn-snap" title="Capture Frame (PNG)">${icon('camera', 16)}</button>
+              <button class="player-icon-btn" id="btn-lights" title="Lights Out Focus Mode">${icon('bulb', 16)}</button>
               <button class="player-icon-btn" id="btn-ambient" title="Toggle Cinema Ambilight" style="color:var(--accent-cyan);">${icon('sparkles', 16)}</button>
               <button class="player-icon-btn" id="btn-kbd" title="Keyboard Shortcuts (?)">${icon('keyboard', 16)}</button>
               <button class="player-icon-btn" id="btn-miniplayer" title="Miniplayer">${icon('pip', 17)}</button>
-              <button class="player-icon-btn" id="btn-native-pip" title="Picture-in-Picture">⧉</button>
+              <button class="player-icon-btn" id="btn-native-pip" title="Picture-in-Picture">${icon('externalLink', 15)}</button>
               <button class="player-icon-btn" id="btn-theater" title="Theater Mode (T)">${icon('monitor', 17)}</button>
               <button class="player-icon-btn" id="btn-fullscreen" title="Fullscreen (F)">${icon('maximize', 17)}</button>
             </div>
@@ -69,6 +70,7 @@ export function mountProPlayer(container, video, { initialTime = 0, onTheaterTog
   const btnSpeed = container.querySelector('#btn-speed');
   const btnLoop = container.querySelector('#btn-loop');
   const btnSnap = container.querySelector('#btn-snap');
+  const btnLights = container.querySelector('#btn-lights');
   const btnAmbient = container.querySelector('#btn-ambient');
   const btnKbd = container.querySelector('#btn-kbd');
   const btnMini = container.querySelector('#btn-miniplayer');
@@ -266,16 +268,23 @@ export function mountProPlayer(container, video, { initialTime = 0, onTheaterTog
       a.href = c.toDataURL('image/png');
       a.download = `sigrcmax_frame_${Math.floor(videoEl.currentTime || 0)}s.png`;
       a.click();
+      showToast('Frame captured and downloaded!', 'success');
     } catch {
-      // ignore if video metadata not ready
+      showToast('Play the video first to capture a frame.', 'info');
     }
+  });
+
+  btnLights?.addEventListener('click', () => {
+    const on = document.body.classList.toggle('lights-out');
+    btnLights.style.color = on ? 'var(--accent-amber)' : '#f8fafc';
+    showToast(on ? 'Cinema Focus Mode enabled' : 'Cinema Focus Mode off', 'info');
   });
 
   btnNativePip?.addEventListener('click', () => {
     if (document.pictureInPictureElement) {
       document.exitPictureInPicture().catch(() => {});
     } else if (videoEl.requestPictureInPicture) {
-      videoEl.requestPictureInPicture().catch(() => {});
+      videoEl.requestPictureInPicture().catch(() => showToast('Picture-in-Picture unavailable for this video.', 'info'));
     }
   });
 
@@ -386,6 +395,7 @@ export function mountProPlayer(container, video, { initialTime = 0, onTheaterTog
       clearInterval(autoplayCountdownTimer);
       cancelAnimationFrame(animRaf);
       window.removeEventListener('keydown', onKeyDown);
+      document.body.classList.remove('lights-out');
       videoEl.pause();
     },
   };

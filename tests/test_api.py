@@ -186,4 +186,13 @@ def test_signup_validation_and_login_after_signup():
         assert adm.status_code == 200
         assert adm.json()["user"]["role"] == "admin"
 
+        # Clear watch history endpoint & v5.0 health check
+        clr = client.delete("/api/library/history", headers=vc_headers)
+        assert clr.status_code == 200
+        assert clr.json()["ok"] is True
+
+        h = client.get("/api/health")
+        assert h.status_code == 200
+        assert h.json()["version"] == "5.0.0"
+
 

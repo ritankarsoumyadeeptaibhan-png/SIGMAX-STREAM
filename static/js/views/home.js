@@ -189,7 +189,7 @@ export async function renderHomeView(container) {
     if (!stdData.videos.length) {
       feedHost.innerHTML = `
         <div class="glass-card" style="padding:48px 24px; text-align:center;">
-          <div style="font-size:34px; margin-bottom:10px;">🎬</div>
+          <div style="color:var(--accent-cyan); margin-bottom:10px;">${icon('film', 38)}</div>
           <h3 style="margin:0 0 6px;">No approved videos match this filter yet</h3>
           <p class="muted" style="margin:0 0 18px;">Upload a video to your channel and have the Moderator Team approve it!</p>
           <button class="btn btn-primary" onclick="location.hash='#/studio'">Upload Now</button>
@@ -203,27 +203,31 @@ export async function renderHomeView(container) {
 
     const shortsSec = container.querySelector('#home-shorts-section');
     const shortsGrid = container.querySelector('#shorts-shelf-grid');
-    if (shortData.videos.length && shortsSec && shortsGrid) {
-      shortsSec.style.display = 'block';
-      shortsGrid.innerHTML = shortData.videos
-        .map(
-          (s, i) => `
-          <div class="short-card reveal-card" style="--stagger:${i};" data-short-id="${esc(s.id)}">
-            <img src="${esc(s.thumbnail_url)}" alt="${esc(s.title)}" loading="lazy" />
-            <div class="short-card-overlay">
-              <span class="thumb-pill" style="align-self:flex-start; margin-bottom:auto;">${icon('zap', 11)} CLIP</span>
-              <div style="font-weight:700; font-size:14px; line-height:1.3; margin-bottom:6px;">${esc(s.title)}</div>
-              <div class="muted" style="font-size:12px;">${esc(s.channel_name)} • ${formatViews(s.views)} views</div>
+    if (shortsSec && shortsGrid) {
+      if (shortData.videos.length) {
+        shortsSec.style.display = 'block';
+        shortsGrid.innerHTML = shortData.videos
+          .map(
+            (s, i) => `
+            <div class="short-card reveal-card" style="--stagger:${i};" data-short-id="${esc(s.id)}">
+              <img src="${esc(s.thumbnail_url)}" alt="${esc(s.title)}" loading="lazy" />
+              <div class="short-card-overlay">
+                <span class="thumb-pill" style="align-self:flex-start; margin-bottom:auto;">${icon('zap', 11)} CLIP</span>
+                <div style="font-weight:700; font-size:14px; line-height:1.3; margin-bottom:6px;">${esc(s.title)}</div>
+                <div class="muted" style="font-size:12px;">${esc(s.channel_name)} • ${formatViews(s.views)} views</div>
+              </div>
             </div>
-          </div>
-        `
-        )
-        .join('');
+          `
+          )
+          .join('');
 
-      shortsGrid.querySelectorAll('[data-short-id]').forEach((el) => {
-        el.addEventListener('click', () => navigate(`#/shorts?id=${el.dataset.shortId}`));
-      });
-      container.querySelector('#view-all-shorts')?.addEventListener('click', () => navigate('#/shorts'));
+        shortsGrid.querySelectorAll('[data-short-id]').forEach((el) => {
+          el.addEventListener('click', () => navigate(`#/shorts?id=${el.dataset.shortId}`));
+        });
+        container.querySelector('#view-all-shorts')?.addEventListener('click', () => navigate('#/shorts'));
+      } else {
+        shortsSec.style.display = 'none';
+      }
     }
   }
 

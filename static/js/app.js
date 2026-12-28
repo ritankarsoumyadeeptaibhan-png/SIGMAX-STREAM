@@ -6,7 +6,7 @@ import { openAuthModal, openCreateChannelModal } from './components/authModal.js
 import { openCommandPalette } from './components/commandPalette.js';
 import { renderHomeView } from './views/home.js';
 import { cleanupWatchPlayer, renderWatchView } from './views/watch.js';
-import { renderShortsView } from './views/shorts.js';
+import { cleanupShortsKeys, renderShortsView } from './views/shorts.js';
 import { renderChannelPage, renderChannelsDirectory } from './views/channels.js';
 import { renderStudioView } from './views/studio.js';
 import { renderCommunitiesView, renderCommunityDetailView } from './views/communities.js';
@@ -175,7 +175,7 @@ function renderShell() {
         }
 
         <div class="sidebar-footer nav-sub-section">
-          <div class="mono" style="font-size:10px; letter-spacing:0.08em; color:var(--accent-cyan); font-weight:700;">SIGRCMAX OS 4.0</div>
+          <div class="mono" style="font-size:10px; letter-spacing:0.08em; color:var(--accent-cyan); font-weight:700;">SIGRCMAX OS 5.0 • FINAL</div>
           <div class="muted" style="font-size:11px; margin-top:3px;">Created by Ritankar Chakraborty</div>
         </div>
       </aside>
@@ -406,6 +406,7 @@ async function routeView() {
   const base = segments[0] || '';
 
   if (base !== 'watch') cleanupWatchPlayer();
+  if (base !== 'shorts') cleanupShortsKeys();
 
   try {
     if (!base) {
@@ -465,6 +466,16 @@ window.addEventListener('keydown', (e) => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
     e.preventDefault();
     openCommandPalette();
+    return;
+  }
+  const tag = (document.activeElement?.tagName || '').toLowerCase();
+  if (e.key === '/' && tag !== 'input' && tag !== 'textarea' && tag !== 'select') {
+    const inp = document.getElementById('global-search-input');
+    if (inp) {
+      e.preventDefault();
+      inp.focus();
+      inp.select();
+    }
   }
 });
 

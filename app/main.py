@@ -77,7 +77,7 @@ async def lifespan(_app: FastAPI):
     yield
 
 
-app = FastAPI(title="SIGRCMAX Stream", version="4.0.0", lifespan=lifespan)
+app = FastAPI(title="SIGRCMAX Stream", version="5.0.0", lifespan=lifespan)
 
 app.add_middleware(GZipMiddleware, minimum_size=500)
 app.add_middleware(
@@ -2279,7 +2279,7 @@ def read_all_notifications(user: Dict[str, Any] = Depends(require_user)):
 # ---------- Health & Frontend Static Serving ----------
 @app.get("/api/health")
 def health():
-    return {"status": "ok", "app": "SIGRCMAX Stream", "version": "4.0.0"}
+    return {"status": "ok", "app": "SIGRCMAX Stream", "version": "5.0.0"}
 
 
 if STATIC_DIR.exists():

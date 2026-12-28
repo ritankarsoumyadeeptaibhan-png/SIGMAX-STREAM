@@ -170,10 +170,14 @@ export async function renderWatchView(container, videoId, queryParams = {}) {
 
         <!-- Comments Section -->
         <section>
-          <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:16px;">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:16px;">
             <h2 style="margin:0; font-family:var(--font-display); font-size:18px;">
               <span id="comment-count-num">${comments.length}</span> Comments
             </h2>
+            <div style="display:inline-flex; gap:6px;">
+              <button type="button" class="chip active" data-comment-sort="top" style="padding:5px 11px; font-size:12px;">Top</button>
+              <button type="button" class="chip" data-comment-sort="newest" style="padding:5px 11px; font-size:12px;">Newest</button>
+            </div>
           </div>
 
           <form id="comment-form" class="glass-card" style="padding:14px; margin-bottom:20px;">
@@ -474,8 +478,9 @@ export async function renderWatchView(container, videoId, queryParams = {}) {
     );
   });
 
-  // Render Threaded Comments with Interactive Timestamp Links
+  // Render Threaded Comments with Interactive Timestamp Links & Sorting
   let commentItems = [...comments];
+  let commentSort = 'top';
   const renderCommentText = (txt) => {
     const safe = esc(txt);
     return safe.replace(/\b(\d{1,2}:\d{2})\b/g, (m) => {
@@ -484,10 +489,24 @@ export async function renderWatchView(container, videoId, queryParams = {}) {
     });
   };
 
+  container.querySelectorAll('[data-comment-sort]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      commentSort = btn.dataset.commentSort;
+      container.querySelectorAll('[data-comment-sort]').forEach((b) => b.classList.toggle('active', b === btn));
+      paintComments();
+    });
+  });
+
   function paintComments() {
     const host = container.querySelector('#comments-list');
     container.querySelector('#comment-count-num').textContent = commentItems.length;
-    const roots = commentItems.filter((c) => !c.parent_id);
+    const roots = commentItems
+      .filter((c) => !c.parent_id)
+      .sort((a, b) => {
+        if ((b.is_pinned ? 1 : 0) !== (a.is_pinned ? 1 : 0)) return (b.is_pinned ? 1 : 0) - (a.is_pinned ? 1 : 0);
+        if (commentSort === 'newest') return (b.created_at || 0) - (a.created_at || 0);
+        return (b.like_count || 0) - (a.like_count || 0) || (b.created_at || 0) - (a.created_at || 0);
+      });
     const repliesMap = new Map();
     commentItems.filter((c) => c.parent_id).forEach((r) => {
       const list = repliesMap.get(r.parent_id) || [];
